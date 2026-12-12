@@ -1,0 +1,6 @@
+.env
+2fauth/database.sqlite
+2fauth/storage/oauth-private.key
+2fauth/storage/oauth-public.key
+adguard/conf/AdGuardHome.yaml
+adguard/work/data/sessions.db
