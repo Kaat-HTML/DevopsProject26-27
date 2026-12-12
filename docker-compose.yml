@@ -39,6 +39,7 @@ services:
     restart: unless-stopped
     environment:
       APP_URL: https://homepc.tail4df462.ts.net/2fauth
+      APP_SUBDIRECTORY: 2fauth
       ASSET_URL: https://homepc.tail4df462.ts.net/2fauth
       SESSION_PATH: /2fauth
       TRUSTED_PROXIES: "*"
