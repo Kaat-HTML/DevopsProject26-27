@@ -1,6 +1,6 @@
 services:
   static-site:
-    image: nginx:alpine
+    image: nginx:1.31.9-alpine
     restart: unless-stopped
     volumes:
       - ./site:/usr/share/nginx/html:ro
@@ -8,7 +8,7 @@ services:
       - proxy
 
   uptimekuma:
-    image: louislam/uptime-kuma:2
+    image: louislam/uptime-kuma:2.5.12
     restart: unless-stopped
     volumes:
       - uptimekuma_data:/app/data
@@ -35,7 +35,7 @@ services:
       - proxy
 
   2fauth:
-    image: 2fauth/2fauth:latest
+    image: 2fauth/2fauth:9.0.1
     restart: unless-stopped
     environment:
       APP_URL: https://homepc.tail4df462.ts.net/2fauth
@@ -71,7 +71,7 @@ services:
   #   tailscale funnel --bg --https=8443 8081
   # Funnel moet eerst aanstaan voor de node in het Tailscale-account.
   caddy:
-    image: caddy:2
+    image: caddy:2.11.9
     restart: unless-stopped
     ports:
       - "127.0.0.1:80:80"
@@ -84,7 +84,7 @@ services:
       - proxy
 
   adguard:
-    image: adguard/adguardhome:latest
+    image: adguard/adguardhome:v0.107.80
     restart: unless-stopped
     ports:
       # DNS op poort 5300 (5353 is geblokkeerd op Windows)
@@ -97,7 +97,7 @@ services:
       - proxy
 
   airtrail:
-    image: johly/airtrail:latest
+    image: johly/airtrail:v3.14.0
     restart: unless-stopped
     depends_on:
       - db
@@ -112,7 +112,7 @@ services:
       - backend
 
   db:
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: airtrail
