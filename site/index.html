@@ -96,10 +96,10 @@
     De diensten staan achter een reverse proxy (Caddy). Die is het enige
     toegangspunt, de rest praat onderling via Docker-netwerken. Voor publieke
     toegang via HTTPS gebruik ik Tailscale Funnel. Van buitenaf zijn deze
-    pagina, AirTrail, 2FAuth en Discount Bandit bereikbaar, elk op een eigen
+    pagina, AirTrail, 2FAuth, Discount Bandit en Game Backlog bereikbaar, elk op een eigen
     pad. Uptime Kuma staat op poort 8443. AdGuard Home staat op poort 10000 en
     heeft een eigen inlogscherm. Alleen het webscherm is publiek, de DNS-poort
-    niet. Game Backlog wordt pas publiek als er authenticatie voor staat.
+    niet. Game Backlog vraagt een inlog (basic auth) voordat je hem ziet.
 </p>
 
 <h2>Mijn diensten</h2>
@@ -117,7 +117,7 @@
         <td>Mijn 2FA-codes, zodat ze niet in een app van een ander bedrijf staan.</td>
     </tr>
     <tr>
-        <td>Game Backlog <em>(enkel lokaal)</em></td>
+        <td><a href="https://homepc.tail4df462.ts.net/backlog/" target="_blank">Game Backlog</a></td>
         <td class="eigen">Zelf geschreven (Python en Flask, met SQLite). Een lijst van games die ik nog wil spelen, bezig ben of uitgespeeld heb.</td>
     </tr>
     <tr>
@@ -150,7 +150,7 @@ Caddy (reverse proxy)
    +-- infopagina (nginx)
    +-- AirTrail --------------+
    +-- 2FAuth                 |  netwerk "backend"
-   +-- Game Backlog           |  (intern, geen toegang van buitenaf)
+   +-- Game Backlog           |  (publiek, achter basic auth)
    +-- Discount Bandit        |
    +-- AdGuard Home           +-- PostgreSQL
    +-- Uptime Kuma
@@ -176,7 +176,6 @@ Caddy (reverse proxy)
 </p>
 <ul>
     <li>Inloggen voor alle diensten via één identity provider</li>
-    <li>Game Backlog publiek maken zodra er authenticatie voor staat</li>
     <li>Back-ups van de databases en volumes, en testen of terugzetten werkt</li>
     <li>Automatisch uitrollen bij een push naar Git</li>
     <li>De basisimage van Game Backlog op een vaste versie zetten</li>
