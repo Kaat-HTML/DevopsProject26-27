@@ -42,6 +42,11 @@ http://adguard.localhost {
     reverse_proxy uptimekuma:3001
 }
 
+# AdGuard Home via lokale Caddy-poort 8082 (publiek via Funnel-poort 10000, eigen login van AdGuard)
+:8082 {
+    reverse_proxy adguard:80
+}
+
 # Game Backlog (eigen applicatie)
 http://backlog.localhost {
     reverse_proxy backlog:5000

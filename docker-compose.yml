@@ -70,6 +70,7 @@ services:
   # Publieke toegang loopt via Tailscale Funnel op de host (eenmalig, PowerShell):
   #   tailscale funnel --bg 80
   #   tailscale funnel --bg --https=8443 8081
+  #   tailscale funnel --bg --https=10000 8082
   # Funnel moet eerst aanstaan voor de node in het Tailscale-account.
   caddy:
     image: caddy:2.11.9
@@ -77,6 +78,7 @@ services:
     ports:
       - "127.0.0.1:80:80"
       - "127.0.0.1:8081:8081"
+      - "127.0.0.1:8082:8082"
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
