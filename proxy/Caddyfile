@@ -29,6 +29,19 @@ http://homepc.tail4df462.ts.net {
         }
     }
 
+    # Game Backlog: alleen na inloggen. De hash staat in .env (BACKLOG_PASSWORD_HASH)
+    redir /backlog https://{host}/backlog/ permanent
+
+    handle_path /backlog/* {
+        basic_auth {
+            lucas {env.BACKLOG_PASSWORD_HASH}
+        }
+        reverse_proxy backlog:5000 {
+            header_up X-Forwarded-Proto https
+            header_up X-Forwarded-Prefix /backlog
+        }
+    }
+
     reverse_proxy static-site:80
 }
 

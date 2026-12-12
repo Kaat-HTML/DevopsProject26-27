@@ -75,6 +75,8 @@ services:
   caddy:
     image: caddy:2.11.9
     restart: unless-stopped
+    environment:
+      BACKLOG_PASSWORD_HASH: ${BACKLOG_PASSWORD_HASH}
     ports:
       - "127.0.0.1:80:80"
       - "127.0.0.1:8081:8081"

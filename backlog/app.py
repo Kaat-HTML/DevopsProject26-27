@@ -1,12 +1,15 @@
 import os
 import sqlite3
 
-from flask import Flask, redirect, render_template_string, request
+from flask import Flask, redirect, render_template_string, request, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 DB_PATH = os.environ.get("DB_PATH", "/data/backlog.db")
 STATUSES = ["backlog", "playing", "done"]
 
 app = Flask(__name__)
+# Caddy zet X-Forwarded-Prefix op /backlog, zodat url_for de juiste paden maakt
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1, x_prefix=1)
 
 
 def db():
@@ -57,7 +60,7 @@ PAGE = """
 <body>
   <h1>Game Backlog</h1>
 
-  <form class="add" method="post" action="/add">
+  <form class="add" method="post" action="{{ url_for('add') }}">
     <input name="title" placeholder="Titel" required maxlength="100">
     <input name="platform" placeholder="Platform (bv. PC)" maxlength="30">
     <button type="submit">Toevoegen</button>
@@ -70,14 +73,14 @@ PAGE = """
       <div class="meta">{{ game.platform or "-" }} · {{ game.status }}</div>
     </div>
     <div class="actions">
-      <form method="post" action="/status/{{ game.id }}">
+      <form method="post" action="{{ url_for('set_status', game_id=game.id) }}">
         <select name="status" onchange="this.form.submit()">
           {% for s in statuses %}
           <option value="{{ s }}" {% if s == game.status %}selected{% endif %}>{{ s }}</option>
           {% endfor %}
         </select>
       </form>
-      <form method="post" action="/delete/{{ game.id }}">
+      <form method="post" action="{{ url_for('delete', game_id=game.id) }}">
         <button type="submit">Verwijder</button>
       </form>
     </div>
@@ -106,7 +109,7 @@ def add():
             conn.execute(
                 "INSERT INTO games (title, platform) VALUES (?, ?)", (title, platform)
             )
-    return redirect("/")
+    return redirect(url_for("index"))
 
 
 @app.post("/status/<int:game_id>")
@@ -115,14 +118,14 @@ def set_status(game_id):
     if status in STATUSES:
         with db() as conn:
             conn.execute("UPDATE games SET status = ? WHERE id = ?", (status, game_id))
-    return redirect("/")
+    return redirect(url_for("index"))
 
 
 @app.post("/delete/<int:game_id>")
 def delete(game_id):
     with db() as conn:
         conn.execute("DELETE FROM games WHERE id = ?", (game_id,))
-    return redirect("/")
+    return redirect(url_for("index"))
 
 
 @app.get("/health")
