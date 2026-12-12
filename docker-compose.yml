@@ -23,8 +23,9 @@ services:
       DB_DATABASE: /app/database/sqlite/database.sqlite
       APP_TIMEZONE: Europe/Brussels
       THEME_COLOR: Red
-      APP_URL: https://homepc.tail4df462.ts.net
-      ASSET_URL: https://homepc.tail4df462.ts.net
+      APP_URL: https://homepc.tail4df462.ts.net/prijzen
+      ASSET_URL: https://homepc.tail4df462.ts.net/prijzen
+      SESSION_PATH: /prijzen
       EXCHANGE_RATE_API_KEY: ${EXCHANGE_RATE_API_KEY}
       APP_KEY: ${APP_KEY}
     volumes:
@@ -37,7 +38,10 @@ services:
     image: 2fauth/2fauth:latest
     restart: unless-stopped
     environment:
-      APP_URL: http://2fauth.localhost
+      APP_URL: https://homepc.tail4df462.ts.net/2fauth
+      ASSET_URL: https://homepc.tail4df462.ts.net/2fauth
+      SESSION_PATH: /2fauth
+      TRUSTED_PROXIES: "*"
       APP_KEY: ${TWOFAUTH_APP_KEY}
       APP_ENV: production
     volumes:
@@ -62,11 +66,15 @@ services:
     networks:
       - proxy
 
+  # Publieke toegang loopt via Tailscale Funnel op de host (eenmalig, PowerShell):
+  #   tailscale funnel --bg 80
+  #   tailscale funnel --bg --https=8443 8081
+  # Funnel moet eerst aanstaan voor de node in het Tailscale-account.
   caddy:
     image: caddy:2
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "127.0.0.1:80:80"
       - "127.0.0.1:8081:8081"
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -94,7 +102,7 @@ services:
     depends_on:
       - db
     environment:
-      ORIGIN: ${ORIGIN}
+      ORIGIN: https://homepc.tail4df462.ts.net/airtrail
       DB_URL: postgres://airtrail:${DB_PASSWORD}@db:5432/airtrail
       ADDRESS_HEADER: X-Forwarded-For
     volumes:

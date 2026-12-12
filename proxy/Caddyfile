@@ -3,8 +3,32 @@
     auto_https off
 }
 
-# NetShield homepage
+# Publiek via Tailscale Funnel (poort 443): infopagina op /, apps op een subpad
 http://homepc.tail4df462.ts.net {
+    # AirTrail laadt assets relatief (./_app), dus het pad moet een slash hebben
+    redir /airtrail https://{host}/airtrail/ permanent
+
+    # Funnel stuurt HTTP naar Caddy; de apps moeten het echte HTTPS-schema zien voor redirects en cookies
+    handle_path /airtrail/* {
+        reverse_proxy airtrail:3000 {
+            header_up X-Forwarded-Proto https
+        }
+    }
+
+    # Laravel bouwt redirects op basis van dit prefix, anders verdwijnt /prijzen
+    handle_path /prijzen/* {
+        reverse_proxy discountbandit:80 {
+            header_up X-Forwarded-Proto https
+            header_up X-Forwarded-Prefix /prijzen
+        }
+    }
+
+    handle_path /2fauth/* {
+        reverse_proxy 2fauth:8000 {
+            header_up X-Forwarded-Proto https
+        }
+    }
+
     reverse_proxy static-site:80
 }
 
@@ -13,24 +37,9 @@ http://adguard.localhost {
     reverse_proxy adguard:80
 }
 
-# AirTrail
-http://airtrail.localhost {
-    reverse_proxy airtrail:3000
-}
-
-# Discount Bandit
-http://discountbandit.localhost {
-    reverse_proxy discountbandit:80
-}
-
 # Uptime Kuma via lokale Caddy-poort 8081
 :8081 {
     reverse_proxy uptimekuma:3001
-}
-
-# 2FAuth
-http://2fauth.localhost {
-    reverse_proxy 2fauth:8000
 }
 
 # Game Backlog (eigen applicatie)
