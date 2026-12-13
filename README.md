@@ -50,7 +50,8 @@ Secrets staan in `.env` en in `authelia/secrets/`. Beide staan in `.gitignore` e
 
 Authelia is de centrale login. Caddy controleert bij elk verzoek naar een beveiligde dienst of je ingelogd bent. Zonder sessie kom je op de inlogpagina `https://homepc.tail4df462.ts.net/authelia/`. Eén login geldt voor alle beveiligde diensten.
 
-- **AirTrail en 2FAuth** loggen via OIDC in: kies de knop om in te loggen met Authelia op de loginpagina van de dienst.
+- **AirTrail** stuurt je direct door naar Authelia (`OAUTH_AUTO_LOGIN`). Het eigen wachtwoordformulier is via `?autoLogin=false` nog bereikbaar. Het account moet eerst aan Authelia gekoppeld zijn onder Instellingen → Beveiliging.
+- **2FAuth** logt via OIDC in: kies de knop om in te loggen met Authelia op de loginpagina van de dienst.
 - **Game Backlog** heeft geen eigen login. Die is alleen beschermd door Authelia.
 - **Uptime Kuma en AdGuard Home** vragen na Authelia nog hun eigen login. Die ondersteunen geen SSO.
 
