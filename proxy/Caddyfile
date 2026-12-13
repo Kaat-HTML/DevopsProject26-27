@@ -38,6 +38,15 @@ http://homepc.tail4df462.ts.net {
         }
     }
 
+    # AirTrail roept zijn API zonder /airtrail-prefix aan (tRPC en de OIDC-callback). Die paden gaan
+    # daarom rechtstreeks naar AirTrail; de statische site heeft geen /api.
+    handle /api/* {
+        import gate
+        reverse_proxy airtrail:3000 {
+            header_up X-Forwarded-Proto https
+        }
+    }
+
     # Laravel bouwt redirects op basis van dit prefix, anders verdwijnt /prijzen
     handle /prijzen/* {
         import gate
