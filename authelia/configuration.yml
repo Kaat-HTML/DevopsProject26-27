@@ -1,0 +1,35 @@
+# Authelia: centrale login (SSO) voor de beveiligde diensten achter Caddy.
+# Geheimen komen uit authelia/secrets/ via het template-filter (X_AUTHELIA_CONFIG_FILTERS=template).
+# Geheimen maak je aan met scripts/maak-authelia-secrets.ps1, gebruikers staan in users_database.yml.
+
+server:
+  address: 'tcp://:9091/authelia'
+
+authentication_backend:
+  password_reset:
+    disable: true
+  file:
+    path: /config/users_database.yml
+
+access_control:
+  default_policy: deny
+  rules:
+    - domain: homepc.tail4df462.ts.net
+      policy: one_factor
+
+session:
+  secret: '{{ secret "/secrets/session_secret" }}'
+  cookies:
+    # Eén cookie voor de hele Funnel-host, dus ook op de poorten 8443 en 10000
+    - domain: homepc.tail4df462.ts.net
+      authelia_url: https://homepc.tail4df462.ts.net/authelia
+      default_redirection_url: https://homepc.tail4df462.ts.net/
+
+storage:
+  encryption_key: '{{ secret "/secrets/storage_encryption_key" }}'
+  local:
+    path: /config/db.sqlite3
+
+notifier:
+  filesystem:
+    filename: /config/notification.txt

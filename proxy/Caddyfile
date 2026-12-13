@@ -3,39 +3,65 @@
     auto_https off
 }
 
+# Beveiligde routes. forward_auth wist eerst de Remote-*-headers van de client (anders kan een client
+# ze zelf meesturen) en vult ze daarna in met het antwoord van Authelia. Een request_header-regel
+# hier zou ná forward_auth draaien en die headers weer wissen.
+(gate) {
+    forward_auth authelia:9091 {
+        uri /api/authz/forward-auth?authelia_url=https://homepc.tail4df462.ts.net/authelia/
+        header_up X-Forwarded-Proto https
+        # Caddy zou hier het herschreven authz-pad zetten; Authelia heeft de oorspronkelijke URI nodig voor de terugkeer na inloggen
+        header_up X-Forwarded-Uri {http.request.orig_uri}
+        copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+    }
+}
+
 # Publiek via Tailscale Funnel (poort 443): infopagina op /, apps op een subpad
 http://homepc.tail4df462.ts.net {
+    # Authelia-portaal (inloggen). Niet strippen: Authelia luistert zelf op /authelia
+    @authelia path /authelia /authelia/*
+    handle @authelia {
+        reverse_proxy authelia:9091 {
+            header_up X-Forwarded-Proto https
+        }
+    }
+
     # AirTrail laadt assets relatief (./_app), dus het pad moet een slash hebben
     redir /airtrail https://{host}/airtrail/ permanent
 
-    # Funnel stuurt HTTP naar Caddy; de apps moeten het echte HTTPS-schema zien voor redirects en cookies
-    handle_path /airtrail/* {
+    handle /airtrail/* {
+        import gate
+        uri strip_prefix /airtrail
+        # Funnel stuurt HTTP naar Caddy; de apps moeten het echte HTTPS-schema zien voor redirects en cookies
         reverse_proxy airtrail:3000 {
             header_up X-Forwarded-Proto https
         }
     }
 
     # Laravel bouwt redirects op basis van dit prefix, anders verdwijnt /prijzen
-    handle_path /prijzen/* {
+    handle /prijzen/* {
+        import gate
+        uri strip_prefix /prijzen
         reverse_proxy discountbandit:80 {
             header_up X-Forwarded-Proto https
             header_up X-Forwarded-Prefix /prijzen
         }
     }
 
-    handle_path /2fauth/* {
+    handle /2fauth/* {
+        import gate
+        uri strip_prefix /2fauth
         reverse_proxy 2fauth:8000 {
             header_up X-Forwarded-Proto https
         }
     }
 
-    # Game Backlog: alleen na inloggen. De hash staat in .env (BACKLOG_PASSWORD_HASH)
+    # Game Backlog: alleen na inloggen bij Authelia. Backlog vertrouwt alleen de Remote-User van Caddy
     redir /backlog https://{host}/backlog/ permanent
 
-    handle_path /backlog/* {
-        basic_auth {
-            lucas {env.BACKLOG_PASSWORD_HASH}
-        }
+    handle /backlog/* {
+        import gate
+        uri strip_prefix /backlog
         reverse_proxy backlog:5000 {
             header_up X-Forwarded-Proto https
             header_up X-Forwarded-Prefix /backlog
@@ -45,27 +71,18 @@ http://homepc.tail4df462.ts.net {
     reverse_proxy static-site:80
 }
 
-# AdGuard Home
-http://adguard.localhost {
-    reverse_proxy adguard:80
-}
-
-# Uptime Kuma via lokale Caddy-poort 8081
+# Uptime Kuma via lokale Caddy-poort 8081 (publiek via Funnel-poort 8443), achter Authelia
 :8081 {
-    reverse_proxy uptimekuma:3001
+    handle {
+        import gate
+        reverse_proxy uptimekuma:3001
+    }
 }
 
-# AdGuard Home via lokale Caddy-poort 8082 (publiek via Funnel-poort 10000, eigen login van AdGuard)
+# AdGuard Home via lokale Caddy-poort 8082 (publiek via Funnel-poort 10000), achter Authelia en daarna eigen login
 :8082 {
-    reverse_proxy adguard:80
-}
-
-# Game Backlog (eigen applicatie)
-http://backlog.localhost {
-    reverse_proxy backlog:5000
-}
-
-# Infopagina lokaal
-http://info.localhost {
-    reverse_proxy static-site:80
+    handle {
+        import gate
+        reverse_proxy adguard:80
+    }
 }

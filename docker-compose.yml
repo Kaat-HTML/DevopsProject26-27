@@ -65,6 +65,20 @@ services:
     volumes:
       - backlog_data:/data
     networks:
+      - backlog-net
+
+  # Authelia: centrale login voor de beveiligde diensten (config in authelia/configuration.yml).
+  # Gebruikers staan in authelia/users_database.yml, geheimen in authelia/secrets/ (zie scripts/maak-authelia-secrets.ps1).
+  authelia:
+    image: authelia/authelia:4.39.28
+    restart: unless-stopped
+    command: --config /config/configuration.yml
+    environment:
+      X_AUTHELIA_CONFIG_FILTERS: template
+    volumes:
+      - ./authelia:/config
+      - ./authelia/secrets:/secrets:ro
+    networks:
       - proxy
 
   # Publieke toegang loopt via Tailscale Funnel op de host (eenmalig, PowerShell):
@@ -75,8 +89,6 @@ services:
   caddy:
     image: caddy:2.11.9
     restart: unless-stopped
-    environment:
-      BACKLOG_PASSWORD_HASH: ${BACKLOG_PASSWORD_HASH}
     ports:
       - "127.0.0.1:80:80"
       - "127.0.0.1:8081:8081"
@@ -87,6 +99,7 @@ services:
       - caddy_config:/config
     networks:
       - proxy
+      - backlog-net
 
   adguard:
     image: adguard/adguardhome:v0.107.80
@@ -158,6 +171,8 @@ networks:
   proxy:
   backend:
     internal: true # geen internet, niet bereikbaar van buitenaf
+  backlog-net:
+    internal: true # alleen Caddy en Backlog; Backlog vertrouwt de Remote-User header
 
 volumes:
   caddy_data:

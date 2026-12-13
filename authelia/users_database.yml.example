@@ -1,0 +1,14 @@
+# Kopieer dit bestand naar users_database.yml (niet in git) en vervang de waarden.
+# Het wachtwoord-hash maak je zelf, zie README, sectie Login (SSO).
+users:
+  lucas:
+    displayname: Lucas
+    password: 'VERVANG_DOOR_ARGON2_HASH'
+    email: lucas@voorbeeld.be
+    groups:
+      - admins
+  leerkracht:
+    displayname: Leerkracht
+    password: 'VERVANG_DOOR_ARGON2_HASH'
+    email: leerkracht@voorbeeld.be
+    groups: []

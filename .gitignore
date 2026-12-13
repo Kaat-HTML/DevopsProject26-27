@@ -6,3 +6,8 @@ adguard/conf/AdGuardHome.yaml
 adguard/work/
 database/sqlite/
 logs/
+# Authelia: geheimen, gebruikers met hashes en runtime-data (db, notificaties)
+authelia/secrets/
+authelia/users_database.yml
+authelia/db.sqlite3
+authelia/notification.txt
