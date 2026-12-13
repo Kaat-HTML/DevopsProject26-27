@@ -19,13 +19,18 @@ backup() {
     sqlite3 /src/2fauth/database.sqlite ".backup '$DUMPS/2fauth.sqlite'"
     sqlite3 /src/backlog/backlog.db ".backup '$DUMPS/backlog.sqlite'"
     sqlite3 /src/uptimekuma/kuma.db ".backup '$DUMPS/uptimekuma.sqlite'"
+    # Authelia kan nog niet gestart zijn; zonder database is er niets om te dumpen
+    if [ -f /src/authelia/db.sqlite3 ]; then
+        sqlite3 /src/authelia/db.sqlite3 ".backup '$DUMPS/authelia.sqlite'"
+    fi
 
     restic cat config >/dev/null 2>&1 || restic init
     # De ruwe SQLite-bestanden worden overgeslagen; hun inhoud zit in de dumps
     restic backup --tag homepc \
         --exclude '/src/uptimekuma/kuma.db*' \
         --exclude '/src/2fauth/database.sqlite*' \
-        "$DUMPS" /src/airtrail-uploads /src/uptimekuma /src/2fauth /src/adguard-conf /src/env
+        --exclude '/src/authelia/db.sqlite3*' \
+        "$DUMPS" /src/airtrail-uploads /src/uptimekuma /src/2fauth /src/adguard-conf /src/env /src/authelia
     restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
 }
 
@@ -56,6 +61,8 @@ restore_test() {
     diff -r /src/adguard-conf "$RESTORE/src/adguard-conf"
     diff -r /src/airtrail-uploads "$RESTORE/src/airtrail-uploads"
     cmp /src/env/.env "$RESTORE/src/env/.env"
+    diff -r /src/authelia/secrets "$RESTORE/src/authelia/secrets"
+    cmp /src/authelia/users_database.yml "$RESTORE/src/authelia/users_database.yml"
 
     rm -rf "$RESTORE"
     echo "Restore-test geslaagd"

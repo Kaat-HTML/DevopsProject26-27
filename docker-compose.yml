@@ -177,6 +177,7 @@ services:
       - airtrail_uploads:/src/airtrail-uploads:ro
       - ./adguard/conf:/src/adguard-conf:ro
       - ./.env:/src/env/.env:ro
+      - ./authelia:/src/authelia:ro
     networks:
       - proxy
       - backend
