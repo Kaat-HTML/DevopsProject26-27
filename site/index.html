@@ -145,9 +145,10 @@
     toegangspunt, de rest praat onderling via Docker-netwerken. Voor publieke
     toegang via HTTPS gebruik ik Tailscale Funnel. Van buitenaf zijn deze
     pagina, AirTrail, 2FAuth, Discount Bandit en Game Backlog bereikbaar, elk op een eigen
-    pad. Uptime Kuma staat op poort 8443. AdGuard Home staat op poort 10000 en
-    heeft een eigen inlogscherm. Alleen het webscherm is publiek, de DNS-poort
-    niet. Game Backlog vraagt een inlog (basic auth) voordat je hem ziet.
+    pad. Uptime Kuma staat op poort 8443. AdGuard Home staat op poort 10000.
+    Alleen het webscherm is publiek, de DNS-poort niet. Behalve deze pagina
+    vragen alle diensten eerst een login bij Authelia (single sign-on). Een
+    paar diensten vragen daarna nog een eigen login.
 </p>
 
 <h2>Mijn diensten</h2>
@@ -175,11 +176,15 @@
     </tr>
     <tr>
         <td><a href="https://homepc.tail4df462.ts.net:10000" target="_blank">AdGuard Home</a></td>
-        <td>DNS-filter dat reclame en trackers blokkeert. Het webscherm is publiek achter een eigen login, DNS is dat niet.</td>
+        <td>DNS-filter dat reclame en trackers blokkeert. Het webscherm is publiek, achter Authelia en daarna een eigen login. DNS is dat niet.</td>
     </tr>
     <tr>
         <td><a href="https://homepc.tail4df462.ts.net:8443" target="_blank">Uptime Kuma</a></td>
         <td>Controleert of alle andere diensten online zijn.</td>
+    </tr>
+    <tr>
+        <td><a href="https://homepc.tail4df462.ts.net/authelia/" target="_blank">Authelia</a></td>
+        <td>Eén inlogpagina voor de diensten (single sign-on). Zonder login kom je niet bij mijn apps, en AirTrail en 2FAuth gebruiken dezelfde login.</td>
     </tr>
     <tr>
         <td>Backup</td>
@@ -202,6 +207,7 @@ bezoeker
 Caddy (reverse proxy, het enige toegangspunt)
    |
    | netwerk "proxy" (heeft internet)
+   +-- Authelia (inloggen, controleert elk verzoek)
    +-- infopagina (nginx)
    +-- AirTrail
    +-- 2FAuth
@@ -221,6 +227,14 @@ netwerk "backend" (internal: geen internet, niet van buiten bereikbaar)
     bij, en de database is van buiten niet bereikbaar. Alleen AirTrail en de
     backup-container kunnen erbij.
 </p>
+<p>
+    Vóór de diensten staat Authelia. Caddy vraagt bij elk verzoek aan Authelia
+    of je bent ingelogd. Zonder login kom je op het inlogscherm, en één login
+    geldt voor alle diensten. AirTrail en 2FAuth loggen via Authelia in
+    (OpenID Connect). Game Backlog heeft geen eigen login en is alleen
+    beschermd door Authelia. Discount Bandit, Uptime Kuma en AdGuard Home
+    vragen na Authelia nog een eigen login, omdat ze geen SSO ondersteunen.
+</p>
 
 <h2>Backups</h2>
 <p>
@@ -230,8 +244,8 @@ netwerk "backend" (internal: geen internet, niet van buiten bereikbaar)
     verlaat, dus Backblaze kan de inhoud niet lezen.
 </p>
 <ul>
-    <li><strong>Databases:</strong> een dump van AirTrail (PostgreSQL) en van de SQLite-databases van Discount Bandit, 2FAuth, Game Backlog en Uptime Kuma, gemaakt terwijl de diensten draaien.</li>
-    <li><strong>Bestanden:</strong> de uploads van AirTrail, de data van Uptime Kuma en 2FAuth, de AdGuard Home-configuratie en het <code>.env</code>-bestand. Dat laatste is nodig om 2FAuth-gegevens te kunnen lezen.</li>
+    <li><strong>Databases:</strong> een dump van AirTrail (PostgreSQL) en van de SQLite-databases van Discount Bandit, 2FAuth, Game Backlog, Uptime Kuma en Authelia, gemaakt terwijl de diensten draaien.</li>
+    <li><strong>Bestanden:</strong> de uploads van AirTrail, de data van Uptime Kuma en 2FAuth, de AdGuard Home-configuratie, het <code>.env</code>-bestand en de geheimen en het gebruikersbestand van Authelia. Het <code>.env</code>-bestand is nodig om 2FAuth-gegevens te kunnen lezen; zonder de Authelia-bestanden werkt de login niet meer na een terugzetting.</li>
 </ul>
 <p>
     Niet mee: logs, AdGuard-statistieken en de Docker-images. Code en configuratie staan in Git.
@@ -243,7 +257,7 @@ netwerk "backend" (internal: geen internet, niet van buiten bereikbaar)
 <h2>Hoe ik ermee werk</h2>
 <p>
     Alle configuratie en code staan in Git. Wachtwoorden en sleutels staan in
-    een <code>.env</code>-bestand dat niet in de repository zit; in
+    een <code>.env</code>-bestand of in <code>authelia/secrets</code> dat niet in de repository zit; in
     <code>.env.example</code> staat welke variabelen er nodig zijn. De images
     van alle diensten staan op een vaste versie, ook die van Game Backlog. Zo
     maakt een update niet ongemerkt iets kapot. Hoe de setup werkt en wat je
@@ -255,7 +269,7 @@ netwerk "backend" (internal: geen internet, niet van buiten bereikbaar)
     Dit project is nog bezig. Dit staat nog op mijn lijst:
 </p>
 <ul class="todo">
-    <li>Inloggen voor alle diensten via één identity provider</li>
+    <li>Inloggen via Authelia nog testen in de browser (AirTrail en 2FAuth)</li>
     <li>Backups automatisch laten draaien, en een volledige restore op de server testen</li>
     <li>Automatisch uitrollen bij een push naar Git</li>
 </ul>
