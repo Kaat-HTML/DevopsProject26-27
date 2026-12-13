@@ -45,6 +45,12 @@ services:
       TRUSTED_PROXIES: "*"
       APP_KEY: ${TWOFAUTH_APP_KEY}
       APP_ENV: production
+      # Inloggen via Authelia (SSO). De callback is APP_URL + /socialite/callback/openid en staat in authelia/configuration.yml.
+      OPENID_AUTHORIZE_URL: https://homepc.tail4df462.ts.net/authelia/api/oidc/authorization
+      OPENID_TOKEN_URL: https://homepc.tail4df462.ts.net/authelia/api/oidc/token
+      OPENID_USERINFO_URL: https://homepc.tail4df462.ts.net/authelia/api/oidc/userinfo
+      OPENID_CLIENT_ID: twofauth
+      OPENID_CLIENT_SECRET: ${TWOFAUTH_OIDC_CLIENT_SECRET}
     volumes:
       - ./2fauth:/2fauth
     networks:
