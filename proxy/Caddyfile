@@ -47,6 +47,9 @@ http://homepc.tail4df462.ts.net {
         }
     }
 
+    # Zonder slash past het handle-blok hieronder niet en zou het naar de statische site gaan
+    redir /prijzen https://{host}/prijzen/ permanent
+
     # Laravel bouwt redirects op basis van dit prefix, anders verdwijnt /prijzen
     handle /prijzen/* {
         import gate
@@ -56,6 +59,8 @@ http://homepc.tail4df462.ts.net {
             header_up X-Forwarded-Prefix /prijzen
         }
     }
+
+    redir /2fauth https://{host}/2fauth/ permanent
 
     handle /2fauth/* {
         import gate
