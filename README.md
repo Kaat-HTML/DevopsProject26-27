@@ -1,6 +1,6 @@
 # Self-hosted setup (DevOps projectopdracht)
 
-Mijn eigen server thuis (`homepc`) draait een Docker Compose-stack met een reverse proxy, een infopagina, een eigen applicatie (Game Backlog) en een aantal diensten die ik zelf gebruik. Via Tailscale Funnel is alles publiek bereikbaar via HTTPS.
+Mijn eigen server thuis (`homepc`) draait een Docker Compose-stack met een reverse proxy, een infopagina, een eigen applicatie (Game Backlog) en een aantal diensten die ik zelf gebruik. Via Tailscale Funnel is alles publiek bereikbaar via HTTPS. Alle diensten behalve de infopagina vragen eerst een login bij Authelia (single sign-on).
 
 ## Diensten en links
 
@@ -9,19 +9,19 @@ Alle links gaan via `https://homepc.tail4df462.ts.net`.
 | Dienst | Link | Login |
 | --- | --- | --- |
 | Infopagina (deze setup uitgelegd) | https://homepc.tail4df462.ts.net/ | geen |
-| AirTrail | https://homepc.tail4df462.ts.net/airtrail/ | eigen login |
-| Discount Bandit (prijzen) | https://homepc.tail4df462.ts.net/prijzen/ | eigen login |
-| 2FAuth (2FA-codes) | https://homepc.tail4df462.ts.net/2fauth/ | eigen login |
-| Game Backlog (eigen app) | https://homepc.tail4df462.ts.net/backlog/ | basic auth: gebruikersnaam `lucas` + wachtwoord |
-| Uptime Kuma (status) | https://homepc.tail4df462.ts.net:8443/ | eigen login |
-| AdGuard Home (DNS-beheer) | https://homepc.tail4df462.ts.net:10000/ | eigen login |
-
-Lokaal (zonder Funnel) kan de infopagina, Game Backlog en AdGuard Home ook via `http://info.localhost`, `http://backlog.localhost` en `http://adguard.localhost`. Dat werkt alleen op de server zelf.
+| Authelia (inlogpagina) | https://homepc.tail4df462.ts.net/authelia/ | hier log je in voor de diensten hieronder |
+| AirTrail | https://homepc.tail4df462.ts.net/airtrail/ | Authelia (SSO) |
+| Discount Bandit (prijzen) | https://homepc.tail4df462.ts.net/prijzen/ | Authelia, daarna eigen login |
+| 2FAuth (2FA-codes) | https://homepc.tail4df462.ts.net/2fauth/ | Authelia (SSO) |
+| Game Backlog (eigen app) | https://homepc.tail4df462.ts.net/backlog/ | Authelia (geen eigen login) |
+| Uptime Kuma (status) | https://homepc.tail4df462.ts.net:8443/ | Authelia, daarna eigen login |
+| AdGuard Home (DNS-beheer) | https://homepc.tail4df462.ts.net:10000/ | Authelia, daarna eigen login |
 
 ## Architectuur
 
 - **Caddy** is de reverse proxy. Hij luistert alleen op `127.0.0.1` en stuurt het verkeer door naar de juiste dienst. Caddy zelf vraagt geen certificaten aan: TLS wordt door Tailscale Funnel afgehandeld.
 - **Tailscale Funnel** maakt de server publiek bereikbaar. Het gebruikt alleen de poorten 443 (Caddy, alle paden), 8443 (Uptime Kuma) en 10000 (AdGuard Home).
+- **Authelia** (`authelia/`) is de centrale login. Caddy stuurt elk verzoek naar een beveiligde dienst eerst langs Authelia (`forward_auth`, het `gate`-blok in `proxy/Caddyfile`). AirTrail en 2FAuth loggen daarna via OIDC in bij Authelia. Game Backlog vertrouwt alleen de `Remote-User`-header die Caddy meestuurt.
 - **Netwerken**:
   - `proxy`: Caddy en alle diensten die via de proxy bereikbaar zijn.
   - `backend`: intern netwerk zonder internettoegang. Hier draaien de database van AirTrail (Postgres) en AirTrail zelf. De database is niet bereikbaar van buitenaf.
@@ -32,7 +32,9 @@ Lokaal (zonder Funnel) kan de infopagina, Game Backlog en AdGuard Home ook via `
 | Pad | Inhoud |
 | --- | --- |
 | `docker-compose.yml` | Alle services, netwerken en volumes. De Game Backlog-image staat inline in deze file. |
-| `proxy/Caddyfile` | Routes van de reverse proxy en de basic auth van Game Backlog. |
+| `proxy/Caddyfile` | Routes van de reverse proxy. Beveiligde routes gebruiken het `gate`-blok (Authelia). |
+| `authelia/` | Configuratie van Authelia. Het gebruikersbestand en de geheimen staan in git-ignore (zie [Login (SSO)](#login-sso)). |
+| `scripts/` | Hulpscripts, bijvoorbeeld `maak-authelia-secrets.ps1`. |
 | `site/` | De statische infopagina. |
 | `backup/` | Backup-image en het script `backup.sh` (restic). |
 | `backlog/` | Mijn eigen applicatie (Python, Flask, SQLite). |
@@ -44,7 +46,41 @@ Lokaal (zonder Funnel) kan de infopagina, Game Backlog en AdGuard Home ook via `
 
 ## Secrets
 
-Secrets staan in `.env`. Dat bestand staat in `.gitignore` en hoort niet in git. In `.env.example` staan alleen de namen van de variabelen, zonder waarden.
+Secrets staan in `.env` en in `authelia/secrets/`. Beide staan in `.gitignore` en horen niet in git. In `.env.example` staan alleen de namen van de variabelen, zonder waarden. De geheimen voor Authelia maakt het script `scripts/maak-authelia-secrets.ps1` aan. Het gebruikersbestand `authelia/users_database.yml` maak je zelf, zie [Login (SSO)](#login-sso).
+
+## Login (SSO)
+
+Authelia is de centrale login. Caddy controleert bij elk verzoek naar een beveiligde dienst of je ingelogd bent. Zonder sessie kom je op de inlogpagina `https://homepc.tail4df462.ts.net/authelia/`. Eén login geldt voor alle beveiligde diensten.
+
+- **AirTrail en 2FAuth** loggen via OIDC in: kies de knop om in te loggen met Authelia op de loginpagina van de dienst.
+- **Game Backlog** heeft geen eigen login. Die is alleen beschermd door Authelia.
+- **Discount Bandit, Uptime Kuma en AdGuard Home** vragen na Authelia nog hun eigen login. Die ondersteunen geen SSO.
+
+**Gebruikers aanmaken** (eenmalig, en opnieuw bij een nieuwe gebruiker):
+
+1. Kopieer het voorbeeld:
+
+   ```powershell
+   Copy-Item authelia\users_database.yml.example authelia\users_database.yml
+   ```
+
+2. Maak per gebruiker een wachtwoord-hash. Kies het wachtwoord zelf en typ het in de prompt. Het wachtwoord komt nergens in een bestand; alleen de hash komt in `users_database.yml`:
+
+   ```powershell
+   docker run --rm -it authelia/authelia:4.39.28 authelia crypto hash generate argon2
+   ```
+
+3. Kopieer de waarde na `Digest:` (die begint met `$argon2id$`) naar het veld `password:` van die gebruiker, tussen enkele aanhalingstekens. Vul ook de naam en het e-mailadres in. 2FAuth koppelt via het e-mailadres: als dat adres al bij een ander 2FAuth-account hoort, weigert 2FAuth de SSO-login.
+
+4. Herstart Authelia zodat het bestand opnieuw wordt ingelezen:
+
+   ```powershell
+   docker compose restart authelia
+   ```
+
+Het bestand bevat alleen hashes, maar het staat toch niet in git. Het wordt direct in de container gemount en niet door Compose ingelezen, dus `$`-tekens hoef je hier niet te verdubbelen. Zonder dit bestand start Authelia niet en krijgen de beveiligde diensten een 502.
+
+Het account `leerkracht` heeft een eigen wachtwoord. Geef dat wachtwoord buiten git om door.
 
 ## Opstarten (eerste keer)
 
@@ -56,13 +92,13 @@ Secrets staan in `.env`. Dat bestand staat in `.gitignore` en hoort niet in git.
 
    `APP_KEY` moet in het formaat `base64:<uitvoer van openssl rand -base64 32>` staan.
 
-2. Maak de wachtwoord-hash voor Game Backlog. Kies het wachtwoord zelf:
+2. Maak de geheimen voor Authelia aan. Het script draait één keer op homepc (Docker Desktop moet aanstaan). Bestaande geheimen worden niet overschreven:
 
    ```powershell
-   docker run --rm -it caddy:2.11.9 caddy hash-password
+   .\scripts\maak-authelia-secrets.ps1
    ```
 
-   Zet de hash in `.env` bij `BACKLOG_PASSWORD_HASH`, en verdubbel **elk** `$`-teken: `$2a$14$...` wordt `$$2a$$14$$...`. Compose vervangt anders `$`-variabelen en de hash raakt beschadigd. Caddy crasht dan en alle publieke diensten geven een 502.
+   Het script zet de geheimen in `authelia\secrets\` en de clientgeheimen voor AirTrail en 2FAuth in `.env`. Het toont de waarden niet. Maak daarna het gebruikersbestand aan, zie [Login (SSO)](#login-sso), voordat je de stack start. Een oude `BACKLOG_PASSWORD_HASH` in `.env` is niet meer nodig en mag weg.
 
 3. Controleer de compose-configuratie zonder de secrets te tonen:
 
@@ -119,6 +155,7 @@ De deploy raakt de runtime-data (databases, logs, AdGuard-data) niet aan: die st
 1. Op GitHub: Settings > Actions > Runners > New self-hosted runner, kies Windows x64. Installeer de runner in een map buiten het project, bijvoorbeeld `C:\actions-runner`, en voer het `config.cmd`-commando uit dat GitHub toont. Start daarna `run.cmd` in een terminal die open blijft.
 2. Op GitHub: Settings > Secrets and variables > Actions > Variables. Maak een variabele `DEPLOY_DIR` aan met het volledige pad naar deze projectmap.
 3. Docker Desktop moet draaien en de runner moet onder je eigen Windows-account draaien, want Docker-toegang is per gebruiker.
+4. Voordat een push naar `main` Authelia raakt (de eerste keer na deze wijziging): zet `authelia\users_database.yml` in de projectmap op homepc en draai `.\scripts\maak-authelia-secrets.ps1`. Zonder die bestanden start Authelia niet en krijgen de beveiligde diensten een 502.
 
 **Handmatig uitrollen**: Actions > Deploy > Run workflow.
 
@@ -134,7 +171,7 @@ De deploy raakt de runtime-data (databases, logs, AdGuard-data) niet aan: die st
 
 - **Een nieuwe dienst toevoegen**:
   1. Voeg de service toe aan `docker-compose.yml`, op het netwerk `proxy` (en `backend` als er een database bij hoort).
-  2. Voeg een route toe aan `proxy/Caddyfile`, bijvoorbeeld `handle_path /naam/*`.
+  2. Voeg een route toe aan `proxy/Caddyfile` volgens het patroon van een bestaande route: `handle /naam/*`, dan `import gate` (de login), dan `uri strip_prefix /naam`, dan `reverse_proxy`. Zonder `import gate` is de dienst publiek zonder login.
   3. Pin de image op een exacte versie.
   4. Als de dienst publiek moet, kan dat alleen via een van de Funnel-poorten 443, 8443 of 10000. Gebruik zo nodig een extra Caddy-poort en zet die via Funnel open.
   5. Herstart Caddy met de force-recreate hierboven.
@@ -143,7 +180,7 @@ De deploy raakt de runtime-data (databases, logs, AdGuard-data) niet aan: die st
 
 - **Game Backlog aanpassen**: wijzig `backlog/app.py` en bouw opnieuw met `docker compose up -d --build backlog`.
 
-- **Wachtwoord van Game Backlog wijzigen**: maak een nieuwe hash (stap 2 hierboven), pas `.env` aan en herstart Caddy met de force-recreate.
+- **Wachtwoord of gebruiker van de login wijzigen**: pas `authelia\users_database.yml` aan (zie [Login (SSO)](#login-sso)) en herstart Authelia met `docker compose restart authelia`.
 
 - **Een nieuwe secret toevoegen**: voeg de variabele toe aan `.env` en aan `.env.example` (zonder waarde).
 
@@ -155,8 +192,8 @@ De backups gaan met [restic](https://restic.net/) naar Backblaze B2. Alles wordt
 
 **Wat er in een backup zit**
 
-- Databases, als consistente dump terwijl de diensten draaien: `pg_dump` voor AirTrail en `sqlite3 .backup` voor Discount Bandit, 2FAuth, Game Backlog en Uptime Kuma.
-- Bestanden: AirTrail-uploads, de data van Uptime Kuma en 2FAuth (zonder de ruwe database-bestanden, die staan als dump in de snapshot), de AdGuard-configuratie en `.env`.
+- Databases, als consistente dump terwijl de diensten draaien: `pg_dump` voor AirTrail en `sqlite3 .backup` voor Discount Bandit, 2FAuth, Game Backlog, Uptime Kuma en Authelia.
+- Bestanden: AirTrail-uploads, de data van Uptime Kuma en 2FAuth (zonder de ruwe database-bestanden, die staan als dump in de snapshot), de AdGuard-configuratie, `.env`, de Authelia-geheimen (`authelia\secrets\`) en het gebruikersbestand (`authelia\users_database.yml`).
 - `.env` zit er bewust in. `APP_KEY` en `TWOFAUTH_APP_KEY` zijn nodig om teruggezette gegevens te kunnen lezen.
 
 **Niet in de backup**: Caddy-certificaten (`caddy_data`, `caddy_config`; Caddy maakt die opnieuw aan), AdGuard-statistieken en -filters (`adguard/work`) en logs.
@@ -188,7 +225,7 @@ docker compose --profile backup run --rm --no-deps --build backup
 docker compose --profile backup run --rm --no-deps backup restore-test
 ```
 
-Dit zet de laatste snapshot terug in een tijdelijke map in de container en herstelt de AirTrail-dump in een aparte database `airtrail_restore_test`. Daarna vergelijkt het de rijen met de live database en controleert het de SQLite-bestanden, de AdGuard- en AirTrail-bestanden en `.env`. De live database blijft ongemoeid. Draai dit direct na een backup: als er in AirTrail in de tussentijd data is bijgekomen, faalt de rijenvergelijking terwijl de backup in orde is.
+Dit zet de laatste snapshot terug in een tijdelijke map in de container en herstelt de AirTrail-dump in een aparte database `airtrail_restore_test`. Daarna vergelijkt het de rijen met de live database en controleert het de SQLite-bestanden, de AdGuard- en AirTrail-bestanden, `.env`, de Authelia-geheimen en het gebruikersbestand. Die laatste twee moeten op de host bestaan, anders faalt de test (zie [Login (SSO)](#login-sso)). De live database blijft ongemoeid. Draai dit direct na een backup: als er in AirTrail in de tussentijd data is bijgekomen, faalt de rijenvergelijking terwijl de backup in orde is.
 
 **Snapshots bekijken**
 
@@ -218,10 +255,14 @@ docker compose --profile backup run --rm --no-deps backup restic snapshots
    | `src\2fauth\` | `2fauth\` |
    | `src\adguard-conf\` | `adguard\conf\` |
    | `src\env\.env` | `.env` |
+   | `work\dumps\authelia.sqlite` | `authelia\db.sqlite3` (verwijder eerst `authelia\db.sqlite3-journal` als die bestaat) |
+   | `src\authelia\secrets\` | `authelia\secrets\` |
+   | `src\authelia\users_database.yml` | `authelia\users_database.yml` |
 
 ## Open punten
 
 - Backups automatisch laten draaien (nu handmatig).
 - Automatisch uitrollen: de runner op homepc registreren en de eerste deploy groen krijgen (zie hierboven).
+- Inloggen via SSO nog niet end-to-end getest in een browser (AirTrail en 2FAuth).
 - Registratie dichtzetten bij 2FAuth en Discount Bandit.
 - Secrets roteren die in eerdere commits publiek stonden.
