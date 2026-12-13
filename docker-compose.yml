@@ -15,25 +15,6 @@ services:
     networks:
       - proxy
 
-  discountbandit:
-    image: cybrarist/discount-bandit:v4.0.5
-    restart: unless-stopped
-    environment:
-      DB_CONNECTION: sqlite
-      DB_DATABASE: /app/database/sqlite/database.sqlite
-      APP_TIMEZONE: Europe/Brussels
-      THEME_COLOR: Red
-      APP_URL: https://homepc.tail4df462.ts.net/prijzen
-      ASSET_URL: https://homepc.tail4df462.ts.net/prijzen
-      SESSION_PATH: /prijzen
-      EXCHANGE_RATE_API_KEY: ${EXCHANGE_RATE_API_KEY}
-      APP_KEY: ${APP_KEY}
-    volumes:
-      - ./database/sqlite:/app/database/sqlite
-      - ./logs:/logs
-    networks:
-      - proxy
-
   2fauth:
     # Eigen build van de officiële image, met het SSO-label "Authelia" (zie 2fauth-image/Dockerfile)
     build: ./2fauth-image
@@ -172,7 +153,6 @@ services:
       PGDATABASE: airtrail
       PGPASSWORD: ${DB_PASSWORD}
     volumes:
-      - ./database/sqlite:/src/discountbandit:ro
       - ./2fauth:/src/2fauth:ro
       - backlog_data:/src/backlog:ro
       - uptimekuma_data:/src/uptimekuma:ro

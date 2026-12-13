@@ -11,7 +11,6 @@ Alle links gaan via `https://homepc.tail4df462.ts.net`.
 | Infopagina (deze setup uitgelegd) | https://homepc.tail4df462.ts.net/ | geen |
 | Authelia (inlogpagina) | https://homepc.tail4df462.ts.net/authelia/ | hier log je in voor de diensten hieronder |
 | AirTrail | https://homepc.tail4df462.ts.net/airtrail/ | Authelia (SSO) |
-| Discount Bandit (prijzen) | https://homepc.tail4df462.ts.net/prijzen/ | Authelia, daarna eigen login |
 | 2FAuth (2FA-codes) | https://homepc.tail4df462.ts.net/2fauth/ | Authelia (SSO) |
 | Game Backlog (eigen app) | https://homepc.tail4df462.ts.net/backlog/ | Authelia (geen eigen login) |
 | Uptime Kuma (status) | https://homepc.tail4df462.ts.net:8443/ | Authelia, daarna eigen login |
@@ -38,11 +37,9 @@ Alle links gaan via `https://homepc.tail4df462.ts.net`.
 | `site/` | De statische infopagina. |
 | `backup/` | Backup-image en het script `backup.sh` (restic). |
 | `backlog/` | Mijn eigen applicatie (Python, Flask, SQLite). |
-| `database/sqlite/` | Database van Discount Bandit (SQLite). |
 | `2fauth/` | Data van 2FAuth. |
 | `2fauth-image/` | Dockerfile die de 2FAuth-image vastpint op 9.0.1 en de SSO-knop van "OpenID" naar "Authelia" zet. Het bouwen faalt als de tekst na een upgrade niet meer klopt. |
 | `adguard/conf/`, `adguard/work/` | Configuratie en data van AdGuard Home. |
-| `logs/` | Logs van Discount Bandit. |
 | `.env.example` | Overzicht van alle variabelen. Kopieer dit naar `.env` en vul de waarden in. |
 
 ## Secrets
@@ -55,7 +52,7 @@ Authelia is de centrale login. Caddy controleert bij elk verzoek naar een beveil
 
 - **AirTrail en 2FAuth** loggen via OIDC in: kies de knop om in te loggen met Authelia op de loginpagina van de dienst.
 - **Game Backlog** heeft geen eigen login. Die is alleen beschermd door Authelia.
-- **Discount Bandit, Uptime Kuma en AdGuard Home** vragen na Authelia nog hun eigen login. Die ondersteunen geen SSO. Discount Bandit vraagt bij de eerste keer om een beheerdersaccount aan te maken. Maak dat zelf aan, want wie als eerste binnenkomt wordt beheerder.
+- **Uptime Kuma en AdGuard Home** vragen na Authelia nog hun eigen login. Die ondersteunen geen SSO.
 
 **Gebruikers aanmaken** (eenmalig, en opnieuw bij een nieuwe gebruiker):
 
@@ -90,8 +87,6 @@ Het account `leerkracht` heeft een eigen wachtwoord. Geef dat wachtwoord buiten 
    ```powershell
    Copy-Item .env.example .env
    ```
-
-   `APP_KEY` moet in het formaat `base64:<uitvoer van openssl rand -base64 32>` staan.
 
 2. Maak de geheimen voor Authelia aan. Het script draait één keer op homepc (Docker Desktop moet aanstaan). Bestaande geheimen worden niet overschreven:
 
@@ -193,9 +188,9 @@ De backups gaan met [restic](https://restic.net/) naar Backblaze B2. Alles wordt
 
 **Wat er in een backup zit**
 
-- Databases, als consistente dump terwijl de diensten draaien: `pg_dump` voor AirTrail en `sqlite3 .backup` voor Discount Bandit, 2FAuth, Game Backlog, Uptime Kuma en Authelia.
+- Databases, als consistente dump terwijl de diensten draaien: `pg_dump` voor AirTrail en `sqlite3 .backup` voor 2FAuth, Game Backlog, Uptime Kuma en Authelia.
 - Bestanden: AirTrail-uploads, de data van Uptime Kuma en 2FAuth (zonder de ruwe database-bestanden, die staan als dump in de snapshot), de AdGuard-configuratie, `.env`, de Authelia-geheimen (`authelia\secrets\`) en het gebruikersbestand (`authelia\users_database.yml`).
-- `.env` zit er bewust in. `APP_KEY` en `TWOFAUTH_APP_KEY` zijn nodig om teruggezette gegevens te kunnen lezen.
+- `.env` zit er bewust in. `TWOFAUTH_APP_KEY` is nodig om de teruggezette 2FAuth-gegevens te kunnen lezen.
 
 **Niet in de backup**: Caddy-certificaten (`caddy_data`, `caddy_config`; Caddy maakt die opnieuw aan), AdGuard-statistieken en -filters (`adguard/work`) en logs.
 
@@ -247,7 +242,6 @@ docker compose --profile backup run --rm --no-deps backup restic snapshots
    | Uit `restore\` | Terug naar |
    | --- | --- |
    | `work\dumps\airtrail.dump` | Inladen met `pg_restore` in de database `airtrail` van de `db`-container |
-   | `work\dumps\discountbandit.sqlite` | `database\sqlite\database.sqlite` |
    | `work\dumps\2fauth.sqlite` | `2fauth\database.sqlite` |
    | `work\dumps\backlog.sqlite` | volume `backlog_data`, als `backlog.db` |
    | `work\dumps\uptimekuma.sqlite` | volume `uptimekuma_data`, als `kuma.db` (verwijder eerst `kuma.db-wal` en `kuma.db-shm`) |
@@ -265,5 +259,5 @@ docker compose --profile backup run --rm --no-deps backup restic snapshots
 - Backups automatisch laten draaien (nu handmatig).
 - Automatisch uitrollen: de runner op homepc registreren en de eerste deploy groen krijgen (zie hierboven).
 - Inloggen via SSO nog niet end-to-end getest in een browser (AirTrail en 2FAuth).
-- Registratie dichtzetten bij 2FAuth. Discount Bandit staat maar één account toe: zodra er een gebruiker is, stuurt de registratiepagina door naar de login.
+- Registratie dichtzetten bij 2FAuth.
 - Secrets roteren die in eerdere commits publiek stonden.

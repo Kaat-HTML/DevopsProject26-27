@@ -144,7 +144,7 @@
     De diensten staan achter een reverse proxy (Caddy). Die is het enige
     toegangspunt, de rest praat onderling via Docker-netwerken. Voor publieke
     toegang via HTTPS gebruik ik Tailscale Funnel. Van buitenaf zijn deze
-    pagina, AirTrail, 2FAuth, Discount Bandit en Game Backlog bereikbaar, elk op een eigen
+    pagina, AirTrail, 2FAuth en Game Backlog bereikbaar, elk op een eigen
     pad. Uptime Kuma staat op poort 8443. AdGuard Home staat op poort 10000.
     Alleen het webscherm is publiek, de DNS-poort niet. Behalve deze pagina
     vragen alle diensten eerst een login bij Authelia (single sign-on). Een
@@ -169,10 +169,6 @@
     <tr>
         <td><a href="https://homepc.tail4df462.ts.net/backlog/" target="_blank">Game Backlog</a><span class="badge">eigen app</span></td>
         <td>Zelf geschreven (Python en Flask, met SQLite). Een lijst van games die ik nog wil spelen, bezig ben of uitgespeeld heb.</td>
-    </tr>
-    <tr>
-        <td><a href="https://homepc.tail4df462.ts.net/prijzen/" target="_blank">Discount Bandit</a></td>
-        <td>Prijzen van producten volgen, zodat ik zie wanneer iets in de aanbieding is.</td>
     </tr>
     <tr>
         <td><a href="https://homepc.tail4df462.ts.net:10000" target="_blank">AdGuard Home</a></td>
@@ -212,7 +208,6 @@ Caddy (reverse proxy, het enige toegangspunt)
    +-- AirTrail
    +-- 2FAuth
    +-- Game Backlog
-   +-- Discount Bandit
    +-- AdGuard Home
    +-- Uptime Kuma
 
@@ -232,7 +227,7 @@ netwerk "backend" (internal: geen internet, niet van buiten bereikbaar)
     of je bent ingelogd. Zonder login kom je op het inlogscherm, en één login
     geldt voor alle diensten. AirTrail en 2FAuth loggen via Authelia in
     (OpenID Connect). Game Backlog heeft geen eigen login en is alleen
-    beschermd door Authelia. Discount Bandit, Uptime Kuma en AdGuard Home
+    beschermd door Authelia. Uptime Kuma en AdGuard Home
     vragen na Authelia nog een eigen login, omdat ze geen SSO ondersteunen.
 </p>
 
@@ -244,7 +239,7 @@ netwerk "backend" (internal: geen internet, niet van buiten bereikbaar)
     verlaat, dus Backblaze kan de inhoud niet lezen.
 </p>
 <ul>
-    <li><strong>Databases:</strong> een dump van AirTrail (PostgreSQL) en van de SQLite-databases van Discount Bandit, 2FAuth, Game Backlog, Uptime Kuma en Authelia, gemaakt terwijl de diensten draaien.</li>
+    <li><strong>Databases:</strong> een dump van AirTrail (PostgreSQL) en van de SQLite-databases van 2FAuth, Game Backlog, Uptime Kuma en Authelia, gemaakt terwijl de diensten draaien.</li>
     <li><strong>Bestanden:</strong> de uploads van AirTrail, de data van Uptime Kuma en 2FAuth, de AdGuard Home-configuratie, het <code>.env</code>-bestand en de geheimen en het gebruikersbestand van Authelia. Het <code>.env</code>-bestand is nodig om 2FAuth-gegevens te kunnen lezen; zonder de Authelia-bestanden werkt de login niet meer na een terugzetting.</li>
 </ul>
 <p>

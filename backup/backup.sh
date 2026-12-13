@@ -15,7 +15,6 @@ backup() {
     # Postgres: logische dump, consistent terwijl de app draait
     pg_dump --format=custom --file="$DUMPS/airtrail.dump"
     # SQLite: online backup via de sqlite-API, consistent terwijl de app draait
-    sqlite3 /src/discountbandit/database.sqlite ".backup '$DUMPS/discountbandit.sqlite'"
     sqlite3 /src/2fauth/database.sqlite ".backup '$DUMPS/2fauth.sqlite'"
     sqlite3 /src/backlog/backlog.db ".backup '$DUMPS/backlog.sqlite'"
     sqlite3 /src/uptimekuma/kuma.db ".backup '$DUMPS/uptimekuma.sqlite'"
