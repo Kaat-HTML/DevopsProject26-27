@@ -135,7 +135,6 @@ Nog niet ingesteld. De plannen: versleutelde kopieën van de volumes en de datab
 
 - Backups bouwen en testen.
 - Automatisch uitrollen bij een push (nu gebeurt er niets bij een push).
-- Python-image van Game Backlog vastpinnen op een exacte versie.
 - Runtime-data (databases, logs, AdGuard-data) uit git halen. Die staan nu nog getrackt.
 - Registratie dichtzetten bij 2FAuth en Discount Bandit.
 - Secrets roteren die in eerdere commits publiek stonden.

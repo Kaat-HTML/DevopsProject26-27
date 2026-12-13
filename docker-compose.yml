@@ -54,7 +54,7 @@ services:
     build:
       context: ./backlog
       dockerfile_inline: |
-        FROM python:3.12-slim
+        FROM python:3.12.16-slim
         WORKDIR /app
         RUN pip install --no-cache-dir Flask==3.0.3 gunicorn==22.0.0
         COPY app.py .
