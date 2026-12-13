@@ -1,7 +1,7 @@
 import os
 import sqlite3
 
-from flask import Flask, redirect, render_template_string, request, url_for
+from flask import Flask, abort, redirect, render_template_string, request, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 DB_PATH = os.environ.get("DB_PATH", "/data/backlog.db")
@@ -10,6 +10,13 @@ STATUSES = ["backlog", "playing", "done"]
 app = Flask(__name__)
 # Caddy zet X-Forwarded-Prefix op /backlog, zodat url_for de juiste paden maakt
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1, x_prefix=1)
+
+
+@app.before_request
+def vereis_login():
+    # Caddy zet Remote-User alleen na een geslaagde Authelia-login; zonder die header weigeren we
+    if request.path != "/health" and not request.headers.get("Remote-User"):
+        abort(403)
 
 
 def db():
