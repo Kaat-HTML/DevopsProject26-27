@@ -39,6 +39,7 @@ Alle links gaan via `https://homepc.tail4df462.ts.net`.
 | `backlog/` | Mijn eigen applicatie (Python, Flask, SQLite). |
 | `2fauth/` | Data van 2FAuth. |
 | `2fauth-image/` | Dockerfile die de 2FAuth-image vastpint op 9.0.1 en de SSO-knop van "OpenID" naar "Authelia" zet. Het bouwen faalt als de tekst na een upgrade niet meer klopt. |
+| `airtrail-image/` | Dockerfile die de AirTrail-image vastpint op v3.14.0 en na het inloggen naar `/airtrail/` laat gaan in plaats van `/`. Het bouwen faalt als de tekst na een upgrade niet meer klopt. |
 | `adguard/conf/`, `adguard/work/` | Configuratie en data van AdGuard Home. |
 | `.env.example` | Overzicht van alle variabelen. Kopieer dit naar `.env` en vul de waarden in. |
 
@@ -50,8 +51,8 @@ Secrets staan in `.env` en in `authelia/secrets/`. Beide staan in `.gitignore` e
 
 Authelia is de centrale login. Caddy controleert bij elk verzoek naar een beveiligde dienst of je ingelogd bent. Zonder sessie kom je op de inlogpagina `https://homepc.tail4df462.ts.net/authelia/`. Eén login geldt voor alle beveiligde diensten.
 
-- **AirTrail** stuurt je direct door naar Authelia (`OAUTH_AUTO_LOGIN`). Het eigen wachtwoordformulier is via `?autoLogin=false` nog bereikbaar. Het account moet eerst aan Authelia gekoppeld zijn onder Instellingen → Beveiliging. AirTrail stuurt de login terug naar `https://homepc.tail4df462.ts.net/login` (zonder `/airtrail`), daarom staat die URL in `authelia/configuration.yml` en routeert Caddy `/login` en `/_app/*` naar AirTrail.
-- **2FAuth** logt via OIDC in: kies de knop om in te loggen met Authelia op de loginpagina van de dienst.
+- **AirTrail** stuurt je direct door naar Authelia (`OAUTH_AUTO_LOGIN`). Het eigen wachtwoordformulier is via `?autoLogin=false` nog bereikbaar. Het account moet eerst aan Authelia gekoppeld zijn onder Instellingen → Beveiliging. AirTrail stuurt de login terug naar `https://homepc.tail4df462.ts.net/login` (zonder `/airtrail`), daarom staat die URL in `authelia/configuration.yml` en routeert Caddy `/login` en `/_app/*` naar AirTrail. Na het inloggen gaat AirTrail naar `/airtrail/` (zie `airtrail-image/`).
+- **2FAuth** logt via OIDC in: kies de knop om in te loggen met Authelia op de loginpagina van de dienst. 2FAuth stuurt na het inloggen naar `/accounts` zonder het `/2fauth`-subpad, daarom stuurt Caddy `/accounts` door naar `/2fauth/accounts`.
 - **Game Backlog** heeft geen eigen login. Die is alleen beschermd door Authelia.
 - **Uptime Kuma en AdGuard Home** vragen na Authelia nog hun eigen login. Die ondersteunen geen SSO.
 

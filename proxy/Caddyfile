@@ -48,8 +48,11 @@ http://homepc.tail4df462.ts.net {
     }
 
     # AirTrail stuurt de OAuth-login terug naar <host>/login, zonder /airtrail-prefix, en laadt de assets
-    # van die pagina via /_app. Die paden gaan daarom ook rechtstreeks naar AirTrail.
-    handle /login {
+    # van die pagina via /_app. SvelteKit haalt de data van /login op via /login/__data.json. Die paden gaan
+    # daarom rechtstreeks naar AirTrail. /sw.js hoort hier niet: de service worker van AirTrail krijgt scope /
+    # en zou dan de hele site overnemen.
+    @airtrail_login path /login /login/*
+    handle @airtrail_login {
         import gate
         reverse_proxy airtrail:3000 {
             header_up X-Forwarded-Proto https
@@ -64,6 +67,10 @@ http://homepc.tail4df462.ts.net {
     }
 
     redir /2fauth https://{host}/2fauth/ permanent
+
+    # Na de SSO-login stuurt 2FAuth naar /accounts zonder /2fauth-prefix (SocialiteController, HOME). Die redirect
+    # zorgt dat de browser op het juiste pad terechtkomt, met de sessiecookie van /2fauth.
+    redir /accounts https://{host}/2fauth/accounts permanent
 
     handle /2fauth/* {
         import gate
