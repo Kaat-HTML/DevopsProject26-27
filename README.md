@@ -103,6 +103,27 @@ Secrets staan in `.env`. Dat bestand staat in `.gitignore` en hoort niet in git.
 - Logs van een dienst: `docker compose logs -f <dienst>`, bijvoorbeeld `backlog`.
 - Stoppen: `docker compose down` (volumes blijven behouden).
 
+## Automatisch uitrollen
+
+Een push naar `main` start de workflow [deploy.yml](.github/workflows/deploy.yml). Die draait op een self-hosted GitHub Actions runner op deze server en werkt in de projectmap (niet in een kopie):
+
+1. `git pull --ff-only` van `main`.
+2. Controle van `docker-compose.yml` en de Caddyfile. Bij een fout blijven de draaiende containers ongewijzigd.
+3. `docker compose up -d --build --remove-orphans`. Als `proxy/Caddyfile` is veranderd, wordt Caddy opnieuw aangemaakt.
+4. Controle dat de infopagina via Caddy een 200 teruggeeft.
+
+De deploy raakt de runtime-data (databases, logs, AdGuard-data) niet aan: die staat niet in git.
+
+**Eenmalig instellen op homepc**
+
+1. Op GitHub: Settings > Actions > Runners > New self-hosted runner, kies Windows x64. Installeer de runner in een map buiten het project, bijvoorbeeld `C:\actions-runner`, en voer het `config.cmd`-commando uit dat GitHub toont. Start daarna `run.cmd` in een terminal die open blijft.
+2. Op GitHub: Settings > Secrets and variables > Actions > Variables. Maak een variabele `DEPLOY_DIR` aan met het volledige pad naar deze projectmap.
+3. Docker Desktop moet draaien en de runner moet onder je eigen Windows-account draaien, want Docker-toegang is per gebruiker.
+
+**Handmatig uitrollen**: Actions > Deploy > Run workflow.
+
+**Terugdraaien**: maak met `git revert <commit>` een commit die de wijziging ongedaan maakt, en push die. De deploy rolt dan de vorige versie uit.
+
 ## Aanpassen
 
 - **Een Caddy-route wijzigen** (`proxy/Caddyfile`): Caddy leest deze file via een bind mount van één bestand. Een gewone herstart pakt de wijziging dan niet op. Gebruik:
@@ -201,7 +222,6 @@ docker compose --profile backup run --rm --no-deps backup restic snapshots
 ## Open punten
 
 - Backups automatisch laten draaien (nu handmatig).
-- Automatisch uitrollen bij een push (nu gebeurt er niets bij een push).
-- Runtime-data (databases, logs, AdGuard-data) uit git halen. Die staan nu nog getrackt.
+- Automatisch uitrollen: de runner op homepc registreren en de eerste deploy groen krijgen (zie hierboven).
 - Registratie dichtzetten bij 2FAuth en Discount Bandit.
 - Secrets roteren die in eerdere commits publiek stonden.

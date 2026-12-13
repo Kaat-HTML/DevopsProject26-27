@@ -1,0 +1,48 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, windows]
+    timeout-minutes: 30
+    steps:
+      - name: Uitrollen op homepc
+        shell: powershell
+        working-directory: ${{ vars.DEPLOY_DIR }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $before = git rev-parse HEAD
+          git pull --ff-only origin main
+          if ($LASTEXITCODE -ne 0) { throw 'git pull mislukt' }
+          $changed = git diff --name-only $before HEAD
+
+          docker compose config --quiet
+          if ($LASTEXITCODE -ne 0) { throw 'docker-compose.yml is ongeldig' }
+          docker compose run --rm --no-deps --entrypoint caddy caddy validate --config /etc/caddy/Caddyfile
+          if ($LASTEXITCODE -ne 0) { throw 'Caddyfile is ongeldig, de draaiende containers zijn niet aangepast' }
+
+          docker compose up -d --build --remove-orphans
+          if ($LASTEXITCODE -ne 0) { throw 'docker compose up mislukt' }
+          if ($changed -contains 'proxy/Caddyfile') {
+            # Een gewijzigde Caddyfile wordt pas actief na een nieuwe container, een gewone up ziet dat niet
+            docker compose up -d --force-recreate --no-deps caddy
+            if ($LASTEXITCODE -ne 0) { throw 'Caddy opnieuw starten mislukt' }
+          }
+
+          $ok = $false
+          for ($i = 0; $i -lt 10 -and -not $ok; $i++) {
+            Start-Sleep -Seconds 3
+            $code = curl.exe -s -o NUL -w '%{http_code}' -H 'Host: homepc.tail4df462.ts.net' http://127.0.0.1/
+            $ok = ($code -eq '200')
+          }
+          if (-not $ok) { throw 'Infopagina reageert niet na de deploy' }
+          docker compose ps
