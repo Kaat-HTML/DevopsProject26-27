@@ -47,6 +47,22 @@ http://homepc.tail4df462.ts.net {
         }
     }
 
+    # AirTrail stuurt de OAuth-login terug naar <host>/login, zonder /airtrail-prefix, en laadt de assets
+    # van die pagina via /_app. Die paden gaan daarom ook rechtstreeks naar AirTrail.
+    handle /login {
+        import gate
+        reverse_proxy airtrail:3000 {
+            header_up X-Forwarded-Proto https
+        }
+    }
+
+    handle /_app/* {
+        import gate
+        reverse_proxy airtrail:3000 {
+            header_up X-Forwarded-Proto https
+        }
+    }
+
     redir /2fauth https://{host}/2fauth/ permanent
 
     handle /2fauth/* {

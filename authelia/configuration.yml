@@ -53,6 +53,7 @@ identity_providers:
         token_endpoint_auth_method: 'client_secret_post'
         redirect_uris:
           - 'https://homepc.tail4df462.ts.net/airtrail/login'
+          - 'https://homepc.tail4df462.ts.net/login'
         scopes:
           - 'openid'
           - 'profile'
