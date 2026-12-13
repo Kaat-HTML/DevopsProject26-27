@@ -35,7 +35,9 @@ services:
       - proxy
 
   2fauth:
-    image: 2fauth/2fauth:9.0.1
+    # Eigen build van de officiële image, met het SSO-label "Authelia" (zie 2fauth-image/Dockerfile)
+    build: ./2fauth-image
+    image: project-2fauth:9.0.1
     restart: unless-stopped
     environment:
       APP_URL: https://homepc.tail4df462.ts.net/2fauth

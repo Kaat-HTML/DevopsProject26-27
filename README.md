@@ -40,6 +40,7 @@ Alle links gaan via `https://homepc.tail4df462.ts.net`.
 | `backlog/` | Mijn eigen applicatie (Python, Flask, SQLite). |
 | `database/sqlite/` | Database van Discount Bandit (SQLite). |
 | `2fauth/` | Data van 2FAuth. |
+| `2fauth-image/` | Dockerfile die de 2FAuth-image vastpint op 9.0.1 en de SSO-knop van "OpenID" naar "Authelia" zet. Het bouwen faalt als de tekst na een upgrade niet meer klopt. |
 | `adguard/conf/`, `adguard/work/` | Configuratie en data van AdGuard Home. |
 | `logs/` | Logs van Discount Bandit. |
 | `.env.example` | Overzicht van alle variabelen. Kopieer dit naar `.env` en vul de waarden in. |
