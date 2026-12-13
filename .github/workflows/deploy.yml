@@ -20,10 +20,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
 
-          $before = git rev-parse HEAD
           git pull --ff-only origin main
           if ($LASTEXITCODE -ne 0) { throw 'git pull mislukt' }
-          $changed = git diff --name-only $before HEAD
 
           docker compose config --quiet
           if ($LASTEXITCODE -ne 0) { throw 'docker-compose.yml is ongeldig' }
@@ -32,11 +30,9 @@ jobs:
 
           docker compose up -d --build --remove-orphans
           if ($LASTEXITCODE -ne 0) { throw 'docker compose up mislukt' }
-          if ($changed -contains 'proxy/Caddyfile') {
-            # Een gewijzigde Caddyfile wordt pas actief na een nieuwe container, een gewone up ziet dat niet
-            docker compose up -d --force-recreate --no-deps caddy
-            if ($LASTEXITCODE -ne 0) { throw 'Caddy opnieuw starten mislukt' }
-          }
+          # Caddy altijd opnieuw aanmaken: een gewijzigde Caddyfile wordt pas actief in een nieuwe container
+          docker compose up -d --force-recreate --no-deps caddy
+          if ($LASTEXITCODE -ne 0) { throw 'Caddy opnieuw starten mislukt' }
 
           $ok = $false
           for ($i = 0; $i -lt 10 -and -not $ok; $i++) {
