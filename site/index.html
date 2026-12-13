@@ -5,35 +5,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mijn homelab</title>
     <style>
+        :root {
+            --bg: #f5f6f8;
+            --card: #ffffff;
+            --text: #1f2328;
+            --muted: #5f6672;
+            --accent: #2f6fdb;
+            --line: #e3e6eb;
+            --code: #eef1f5;
+        }
+
         body {
-            font-family: Georgia, "Times New Roman", serif;
-            background: #faf8f4;
-            color: #222;
-            max-width: 720px;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            max-width: 760px;
             margin: 0 auto;
-            padding: 40px 20px 80px;
-            line-height: 1.65;
+            padding: 48px 20px 80px;
+            line-height: 1.6;
         }
 
         h1 {
-            font-size: 2rem;
-            margin-bottom: 4px;
+            font-size: 2.2rem;
+            margin: 0 0 4px;
         }
 
         h2 {
-            font-size: 1.3rem;
-            margin-top: 48px;
-            padding-bottom: 4px;
-            border-bottom: 1px solid #d8d2c4;
+            font-size: 1.25rem;
+            margin: 44px 0 12px;
         }
 
         .sub {
-            color: #666;
-            margin-top: 0;
+            color: var(--muted);
+            margin: 0;
         }
 
         a {
-            color: #1a5fb4;
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 6px 20px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
         }
 
         table {
@@ -44,37 +65,64 @@
 
         th, td {
             text-align: left;
-            padding: 8px 10px 8px 0;
-            border-bottom: 1px solid #e6e1d5;
+            padding: 10px 10px 10px 0;
+            border-bottom: 1px solid var(--line);
             vertical-align: top;
         }
 
+        tr:last-child td {
+            border-bottom: none;
+        }
+
         th {
-            font-weight: bold;
-            color: #555;
+            color: var(--muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
         }
 
         pre {
-            background: #f0ece2;
+            background: var(--code);
+            border-radius: 8px;
             padding: 14px 16px;
             overflow-x: auto;
             font-size: 0.85rem;
-            line-height: 1.4;
+            line-height: 1.45;
         }
 
         code {
-            background: #f0ece2;
-            padding: 1px 4px;
+            background: var(--code);
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-size: 0.9em;
         }
 
-        .eigen {
-            font-style: italic;
-            color: #555;
+        .badge {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 8px;
+            border-radius: 999px;
+            background: #e7f0ff;
+            color: var(--accent);
+            font-size: 0.75rem;
+            font-weight: 600;
+            vertical-align: middle;
+        }
+
+        .todo {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .todo li::before {
+            content: "\2610  ";
+            color: var(--muted);
         }
 
         footer {
-            margin-top: 60px;
-            color: #777;
+            margin-top: 56px;
+            color: var(--muted);
             font-size: 0.9rem;
         }
     </style>
@@ -103,6 +151,7 @@
 </p>
 
 <h2>Mijn diensten</h2>
+<div class="card">
 <table>
     <tr>
         <th>Dienst</th>
@@ -117,8 +166,8 @@
         <td>Mijn 2FA-codes, zodat ze niet in een app van een ander bedrijf staan.</td>
     </tr>
     <tr>
-        <td><a href="https://homepc.tail4df462.ts.net/backlog/" target="_blank">Game Backlog</a></td>
-        <td class="eigen">Zelf geschreven (Python en Flask, met SQLite). Een lijst van games die ik nog wil spelen, bezig ben of uitgespeeld heb.</td>
+        <td><a href="https://homepc.tail4df462.ts.net/backlog/" target="_blank">Game Backlog</a><span class="badge">eigen app</span></td>
+        <td>Zelf geschreven (Python en Flask, met SQLite). Een lijst van games die ik nog wil spelen, bezig ben of uitgespeeld heb.</td>
     </tr>
     <tr>
         <td><a href="https://homepc.tail4df462.ts.net/prijzen/" target="_blank">Discount Bandit</a></td>
@@ -133,32 +182,62 @@
         <td>Controleert of alle andere diensten online zijn.</td>
     </tr>
     <tr>
+        <td>Backup</td>
+        <td>Maakt een versleutelde kopie van mijn data en zet die in de cloud. Zie hieronder.</td>
+    </tr>
+    <tr>
         <td>Deze pagina</td>
         <td>Een statische pagina in nginx, om de setup uit te leggen.</td>
     </tr>
 </table>
+</div>
 
 <h2>Hoe het in elkaar zit</h2>
+<div class="card">
 <pre>
 bezoeker
    |
    | HTTPS (Tailscale Funnel)
    v
-Caddy (reverse proxy)
+Caddy (reverse proxy, het enige toegangspunt)
    |
-   |  netwerk "proxy"
+   | netwerk "proxy" (heeft internet)
    +-- infopagina (nginx)
-   +-- AirTrail --------------+
-   +-- 2FAuth                 |  netwerk "backend"
-   +-- Game Backlog           |  (publiek, achter basic auth)
-   +-- Discount Bandit        |
-   +-- AdGuard Home           +-- PostgreSQL
+   +-- AirTrail
+   +-- 2FAuth
+   +-- Game Backlog
+   +-- Discount Bandit
+   +-- AdGuard Home
    +-- Uptime Kuma
+
+netwerk "backend" (internal: geen internet, niet van buiten bereikbaar)
+   +-- PostgreSQL, gebruikt door AirTrail
+   +-- backup (zit ook in "proxy", zodat hij naar Backblaze kan)
 </pre>
+</div>
 <p>
-    De PostgreSQL-database van AirTrail staat alleen in het netwerk
-    <code>backend</code>. Dat netwerk is als <code>internal</code> ingesteld,
-    dus er is geen weg naar buiten of naar binnen, behalve via AirTrail zelf.
+    De PostgreSQL-database staat alleen in het netwerk <code>backend</code>.
+    Dat netwerk is als <code>internal</code> ingesteld: er komt geen internet
+    bij, en de database is van buiten niet bereikbaar. Alleen AirTrail en de
+    backup-container kunnen erbij.
+</p>
+
+<h2>Backups</h2>
+<p>
+    Mijn data staat alleen op mijn eigen pc. Daarom maak ik met
+    <a href="https://restic.net/" target="_blank">restic</a> een kopie naar
+    Backblaze B2, externe opslag. Alles wordt versleuteld voordat het de pc
+    verlaat, dus Backblaze kan de inhoud niet lezen.
+</p>
+<ul>
+    <li><strong>Databases:</strong> een dump van AirTrail (PostgreSQL) en van de SQLite-databases van Discount Bandit, 2FAuth, Game Backlog en Uptime Kuma, gemaakt terwijl de diensten draaien.</li>
+    <li><strong>Bestanden:</strong> de uploads van AirTrail, de data van Uptime Kuma en 2FAuth, de AdGuard Home-configuratie en het <code>.env</code>-bestand. Dat laatste is nodig om 2FAuth-gegevens te kunnen lezen.</li>
+</ul>
+<p>
+    Niet mee: logs, AdGuard-statistieken en de Docker-images. Code en configuratie staan in Git.
+</p>
+<p>
+    Ik start de backup nog met de hand. Oude versies ruimt het script zelf op: er blijven 7 dagelijkse, 4 wekelijkse en 6 maandelijkse over. Het terugzetten heb ik getest door een backup terug te zetten in een tijdelijke map en de AirTrail-database te vergelijken met de live database. Een volledige restore op de server zelf heb ik nog niet gedaan.
 </p>
 
 <h2>Hoe ik ermee werk</h2>
@@ -166,20 +245,19 @@ Caddy (reverse proxy)
     Alle configuratie en code staan in Git. Wachtwoorden en sleutels staan in
     een <code>.env</code>-bestand dat niet in de repository zit; in
     <code>.env.example</code> staat welke variabelen er nodig zijn. De images
-    van de diensten heb ik op een vaste versie gezet, op de basisimage van Game
-    Backlog na. Zo maakt een update niet ongemerkt iets kapot.
+    van alle diensten staan op een vaste versie, ook die van Game Backlog. Zo
+    maakt een update niet ongemerkt iets kapot. Hoe de setup werkt en wat je
+    moet aanpassen bij een wijziging, staat in de README.
 </p>
 
 <h2>Wat nog moet</h2>
 <p>
     Dit project is nog bezig. Dit staat nog op mijn lijst:
 </p>
-<ul>
+<ul class="todo">
     <li>Inloggen voor alle diensten via één identity provider</li>
-    <li>Back-ups van de databases en volumes, en testen of terugzetten werkt</li>
+    <li>Backups automatisch laten draaien, en een volledige restore op de server testen</li>
     <li>Automatisch uitrollen bij een push naar Git</li>
-    <li>De basisimage van Game Backlog op een vaste versie zetten</li>
-    <li>Een README die uitlegt hoe de setup werkt en wat er moet veranderen bij een aanpassing</li>
 </ul>
 
 <footer>
