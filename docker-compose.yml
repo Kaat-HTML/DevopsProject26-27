@@ -104,7 +104,9 @@ services:
       - proxy
 
   airtrail:
-    image: johly/airtrail:v3.14.0
+    # Eigen build van de officiële image, zodat na het inloggen naar /airtrail/ gestuurd wordt (zie airtrail-image/Dockerfile)
+    build: ./airtrail-image
+    image: project-airtrail:3.14.0
     restart: unless-stopped
     depends_on:
       - db
