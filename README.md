@@ -34,6 +34,7 @@ Lokaal (zonder Funnel) kan de infopagina, Game Backlog en AdGuard Home ook via `
 | `docker-compose.yml` | Alle services, netwerken en volumes. De Game Backlog-image staat inline in deze file. |
 | `proxy/Caddyfile` | Routes van de reverse proxy en de basic auth van Game Backlog. |
 | `site/` | De statische infopagina. |
+| `backup/` | Backup-image en het script `backup.sh` (restic). |
 | `backlog/` | Mijn eigen applicatie (Python, Flask, SQLite). |
 | `database/sqlite/` | Database van Discount Bandit (SQLite). |
 | `2fauth/` | Data van 2FAuth. |
@@ -129,11 +130,77 @@ Secrets staan in `.env`. Dat bestand staat in `.gitignore` en hoort niet in git.
 
 ## Backups
 
-Nog niet ingesteld. De plannen: versleutelde kopieën van de volumes en de database-dumps, lokaal en extern, plus een getest terugzetten. GitHub is geen backup voor data, het bewaart alleen code en configuratie.
+De backups gaan met [restic](https://restic.net/) naar Backblaze B2. Alles wordt versleuteld voordat het de server verlaat. Het script staat in `backup/backup.sh` en draait in de container `backup`. Die staat achter het profiel `backup`, dus `docker compose up -d` start hem nooit. GitHub is geen backup voor data: het bewaart alleen code en configuratie.
+
+**Wat er in een backup zit**
+
+- Databases, als consistente dump terwijl de diensten draaien: `pg_dump` voor AirTrail en `sqlite3 .backup` voor Discount Bandit, 2FAuth, Game Backlog en Uptime Kuma.
+- Bestanden: AirTrail-uploads, de data van Uptime Kuma en 2FAuth (zonder de ruwe database-bestanden, die staan als dump in de snapshot), de AdGuard-configuratie en `.env`.
+- `.env` zit er bewust in. `APP_KEY` en `TWOFAUTH_APP_KEY` zijn nodig om teruggezette gegevens te kunnen lezen.
+
+**Niet in de backup**: Caddy-certificaten (`caddy_data`, `caddy_config`; Caddy maakt die opnieuw aan), AdGuard-statistieken en -filters (`adguard/work`) en logs.
+
+**Eenmalig instellen**
+
+1. Maak in Backblaze B2 een privé bucket aan, bijvoorbeeld `homepc-backups`.
+2. Maak een application key met toegang tot die bucket. Bewaar `keyID` en `applicationKey` meteen: de key wordt maar één keer getoond.
+3. Vul deze waarden in `.env` in (niet in git):
+
+   ```
+   RESTIC_REPOSITORY=b2:homepc-backups:homepc
+   RESTIC_PASSWORD=<lang wachtwoord>
+   B2_ACCOUNT_ID=<keyID>
+   B2_ACCOUNT_KEY=<applicationKey>
+   ```
+
+   `RESTIC_PASSWORD` versleutelt de backups. Bewaar dit wachtwoord ook buiten de server, bijvoorbeeld in een wachtwoordmanager. Zonder dit wachtwoord zijn de backups onbruikbaar, ook al staat `.env` op de server zelf. Gebruik geen `$` in deze waarden.
+
+**Backup maken** (handmatig; de eerste keer maakt het script de repository in B2 aan):
+
+```powershell
+docker compose --profile backup run --rm --no-deps --build backup
+```
+
+**Terugzetten testen**
+
+```powershell
+docker compose --profile backup run --rm --no-deps backup restore-test
+```
+
+Dit zet de laatste snapshot terug in een tijdelijke map in de container en herstelt de AirTrail-dump in een aparte database `airtrail_restore_test`. Daarna vergelijkt het de rijen met de live database en controleert het de SQLite-bestanden, de AdGuard- en AirTrail-bestanden en `.env`. De live database blijft ongemoeid. Draai dit direct na een backup: als er in AirTrail in de tussentijd data is bijgekomen, faalt de rijenvergelijking terwijl de backup in orde is.
+
+**Snapshots bekijken**
+
+```powershell
+docker compose --profile backup run --rm --no-deps backup restic snapshots
+```
+
+**Terugzetten van een echte backup** (handmatig):
+
+1. Zet de laatste snapshot terug naar de map `restore\` op de host:
+
+   ```powershell
+   docker compose --profile backup run --rm --no-deps -v "${PWD}\restore:/restore" backup restic restore latest --target /restore
+   ```
+
+2. Stop de stack met `docker compose down`, zet de bestanden terug en start weer met `docker compose up -d`. De paden in de snapshot beginnen met `work\` en `src\`:
+
+   | Uit `restore\` | Terug naar |
+   | --- | --- |
+   | `work\dumps\airtrail.dump` | Inladen met `pg_restore` in de database `airtrail` van de `db`-container |
+   | `work\dumps\discountbandit.sqlite` | `database\sqlite\database.sqlite` |
+   | `work\dumps\2fauth.sqlite` | `2fauth\database.sqlite` |
+   | `work\dumps\backlog.sqlite` | volume `backlog_data`, als `backlog.db` |
+   | `work\dumps\uptimekuma.sqlite` | volume `uptimekuma_data`, als `kuma.db` (verwijder eerst `kuma.db-wal` en `kuma.db-shm`) |
+   | `src\airtrail-uploads\` | volume `airtrail_uploads` |
+   | `src\uptimekuma\` | volume `uptimekuma_data` |
+   | `src\2fauth\` | `2fauth\` |
+   | `src\adguard-conf\` | `adguard\conf\` |
+   | `src\env\.env` | `.env` |
 
 ## Open punten
 
-- Backups bouwen en testen.
+- Backups automatisch laten draaien (nu handmatig).
 - Automatisch uitrollen bij een push (nu gebeurt er niets bij een push).
 - Runtime-data (databases, logs, AdGuard-data) uit git halen. Die staan nu nog getrackt.
 - Registratie dichtzetten bij 2FAuth en Discount Bandit.
