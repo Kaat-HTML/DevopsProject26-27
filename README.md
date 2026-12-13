@@ -55,7 +55,7 @@ Authelia is de centrale login. Caddy controleert bij elk verzoek naar een beveil
 
 - **AirTrail en 2FAuth** loggen via OIDC in: kies de knop om in te loggen met Authelia op de loginpagina van de dienst.
 - **Game Backlog** heeft geen eigen login. Die is alleen beschermd door Authelia.
-- **Discount Bandit, Uptime Kuma en AdGuard Home** vragen na Authelia nog hun eigen login. Die ondersteunen geen SSO.
+- **Discount Bandit, Uptime Kuma en AdGuard Home** vragen na Authelia nog hun eigen login. Die ondersteunen geen SSO. Discount Bandit vraagt bij de eerste keer om een beheerdersaccount aan te maken. Maak dat zelf aan, want wie als eerste binnenkomt wordt beheerder.
 
 **Gebruikers aanmaken** (eenmalig, en opnieuw bij een nieuwe gebruiker):
 
@@ -265,5 +265,5 @@ docker compose --profile backup run --rm --no-deps backup restic snapshots
 - Backups automatisch laten draaien (nu handmatig).
 - Automatisch uitrollen: de runner op homepc registreren en de eerste deploy groen krijgen (zie hierboven).
 - Inloggen via SSO nog niet end-to-end getest in een browser (AirTrail en 2FAuth).
-- Registratie dichtzetten bij 2FAuth en Discount Bandit.
+- Registratie dichtzetten bij 2FAuth. Discount Bandit staat maar één account toe: zodra er een gebruiker is, stuurt de registratiepagina door naar de login.
 - Secrets roteren die in eerdere commits publiek stonden.
