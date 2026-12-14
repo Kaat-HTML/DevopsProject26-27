@@ -37,7 +37,7 @@ jobs:
           $ok = $false
           for ($i = 0; $i -lt 10 -and -not $ok; $i++) {
             Start-Sleep -Seconds 3
-            $code = curl.exe -s -o NUL -w '%{http_code}' -H 'Host: homepc.tail4df462.ts.net' http://127.0.0.1/
+            $code = curl.exe -s -o NUL -w '%{http_code}' -H 'Host: devops26-27.tail4df462.ts.net' http://127.0.0.1/
             $ok = ($code -eq '200')
           }
           if (-not $ok) { throw 'Infopagina reageert niet na de deploy' }

@@ -4,17 +4,17 @@ Mijn eigen server thuis (`homepc`) draait een Docker Compose-stack met een rever
 
 ## Diensten en links
 
-Alle links gaan via `https://homepc.tail4df462.ts.net`.
+Alle links gaan via `https://devops26-27.tail4df462.ts.net`.
 
 | Dienst | Link | Login |
 | --- | --- | --- |
-| Infopagina (deze setup uitgelegd) | https://homepc.tail4df462.ts.net/ | geen |
-| Authelia (inlogpagina) | https://homepc.tail4df462.ts.net/authelia/ | hier log je in voor de diensten hieronder |
-| AirTrail | https://homepc.tail4df462.ts.net/airtrail/ | Authelia (SSO) |
-| 2FAuth (2FA-codes) | https://homepc.tail4df462.ts.net/2fauth/ | Authelia (SSO) |
-| Game Backlog (eigen app) | https://homepc.tail4df462.ts.net/backlog/ | Authelia (geen eigen login) |
-| Uptime Kuma (status) | https://homepc.tail4df462.ts.net:8443/ | Authelia, daarna eigen login |
-| AdGuard Home (DNS-beheer) | https://homepc.tail4df462.ts.net:10000/ | Authelia, daarna eigen login |
+| Infopagina (deze setup uitgelegd) | https://devops26-27.tail4df462.ts.net/ | geen |
+| Authelia (inlogpagina) | https://devops26-27.tail4df462.ts.net/authelia/ | hier log je in voor de diensten hieronder |
+| AirTrail | https://devops26-27.tail4df462.ts.net/airtrail/ | Authelia (SSO) |
+| 2FAuth (2FA-codes) | https://devops26-27.tail4df462.ts.net/2fauth/ | Authelia (SSO) |
+| Game Backlog (eigen app) | https://devops26-27.tail4df462.ts.net/backlog/ | Authelia (geen eigen login) |
+| Uptime Kuma (status) | https://devops26-27.tail4df462.ts.net:8443/ | Authelia, daarna eigen login |
+| AdGuard Home (DNS-beheer) | https://devops26-27.tail4df462.ts.net:10000/ | Authelia, daarna eigen login |
 
 ## Architectuur
 
@@ -50,9 +50,9 @@ Secrets staan in `.env` en in `authelia/secrets/`. Beide staan in `.gitignore` e
 
 ## Login (SSO)
 
-Authelia is de centrale login. Caddy controleert bij elk verzoek naar een beveiligde dienst of je ingelogd bent. Zonder sessie kom je op de inlogpagina `https://homepc.tail4df462.ts.net/authelia/`. Eén login geldt voor alle beveiligde diensten.
+Authelia is de centrale login. Caddy controleert bij elk verzoek naar een beveiligde dienst of je ingelogd bent. Zonder sessie kom je op de inlogpagina `https://devops26-27.tail4df462.ts.net/authelia/`. Eén login geldt voor alle beveiligde diensten.
 
-- **AirTrail** stuurt je direct door naar Authelia (`OAUTH_AUTO_LOGIN`). Het eigen wachtwoordformulier is via `?autoLogin=false` nog bereikbaar. Het account moet eerst aan Authelia gekoppeld zijn onder Instellingen → Beveiliging. AirTrail stuurt de login terug naar `https://homepc.tail4df462.ts.net/login` (zonder `/airtrail`), daarom staat die URL in `authelia/configuration.yml` en routeert Caddy `/login` en `/_app/*` naar AirTrail. Na het inloggen gaat AirTrail naar `/airtrail/` (zie `airtrail-image/`).
+- **AirTrail** stuurt je direct door naar Authelia (`OAUTH_AUTO_LOGIN`). Het eigen wachtwoordformulier is via `?autoLogin=false` nog bereikbaar. Het account moet eerst aan Authelia gekoppeld zijn onder Instellingen → Beveiliging. AirTrail stuurt de login terug naar `https://devops26-27.tail4df462.ts.net/login` (zonder `/airtrail`), daarom staat die URL in `authelia/configuration.yml` en routeert Caddy `/login` en `/_app/*` naar AirTrail. Na het inloggen gaat AirTrail naar `/airtrail/` (zie `airtrail-image/`).
 - **2FAuth** logt via OIDC in: kies de knop om in te loggen met Authelia op de loginpagina van de dienst. 2FAuth stuurt na het inloggen naar `/accounts` zonder het `/2fauth`-subpad, daarom stuurt Caddy `/accounts` door naar `/2fauth/accounts`.
 - **Game Backlog** heeft geen eigen login. Die is alleen beschermd door Authelia.
 - **Uptime Kuma en AdGuard Home** vragen na Authelia nog hun eigen login. Die ondersteunen geen SSO.

@@ -8,7 +8,7 @@
 # hier zou ná forward_auth draaien en die headers weer wissen.
 (gate) {
     forward_auth authelia:9091 {
-        uri /api/authz/forward-auth?authelia_url=https://homepc.tail4df462.ts.net/authelia/
+        uri /api/authz/forward-auth?authelia_url=https://devops26-27.tail4df462.ts.net/authelia/
         header_up X-Forwarded-Proto https
         # Caddy zou hier het herschreven authz-pad zetten; Authelia heeft de oorspronkelijke URI nodig voor de terugkeer na inloggen
         header_up X-Forwarded-Uri {http.request.orig_uri}
@@ -17,7 +17,7 @@
 }
 
 # Publiek via Tailscale Funnel (poort 443): infopagina op /, apps op een subpad
-http://homepc.tail4df462.ts.net {
+http://devops26-27.tail4df462.ts.net {
     # Authelia-portaal (inloggen). Niet strippen: Authelia luistert zelf op /authelia
     @authelia path /authelia /authelia/*
     handle @authelia {
