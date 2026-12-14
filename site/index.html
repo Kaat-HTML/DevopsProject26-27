@@ -144,7 +144,7 @@
     De diensten staan achter een reverse proxy (Caddy). Die is het enige
     toegangspunt, de rest praat onderling via Docker-netwerken. Voor publieke
     toegang via HTTPS gebruik ik Tailscale Funnel. Van buitenaf zijn deze
-    pagina, AirTrail, 2FAuth en Game Backlog bereikbaar, elk op een eigen
+    pagina, Authelia, AirTrail, 2FAuth en Game Backlog bereikbaar, elk op een eigen
     pad. Uptime Kuma staat op poort 8443. AdGuard Home staat op poort 10000.
     Alleen het webscherm is publiek, de DNS-poort niet. Behalve deze pagina
     vragen alle diensten eerst een login bij Authelia (single sign-on). Een
@@ -172,7 +172,7 @@
     </tr>
     <tr>
         <td><a href="https://homepc.tail4df462.ts.net:10000" target="_blank">AdGuard Home</a></td>
-        <td>DNS-filter dat reclame en trackers blokkeert. Het webscherm is publiek, achter Authelia en daarna een eigen login. DNS is dat niet.</td>
+        <td>DNS-filter dat reclame en trackers blokkeert. Het webscherm is publiek, achter Authelia en daarna een eigen login. De DNS-poort is niet publiek.</td>
     </tr>
     <tr>
         <td><a href="https://homepc.tail4df462.ts.net:8443" target="_blank">Uptime Kuma</a></td>
@@ -202,17 +202,20 @@ bezoeker
    v
 Caddy (reverse proxy, het enige toegangspunt)
    |
-   | netwerk "proxy" (heeft internet)
-   +-- Authelia (inloggen, controleert elk verzoek)
-   +-- infopagina (nginx)
-   +-- AirTrail
-   +-- 2FAuth
-   +-- Game Backlog
-   +-- AdGuard Home
-   +-- Uptime Kuma
+   +-- netwerk "proxy" (heeft internet)
+   |      +-- Authelia (inloggen, controleert beveiligde verzoeken)
+   |      +-- infopagina (nginx)
+   |      +-- AirTrail
+   |      +-- 2FAuth
+   |      +-- AdGuard Home
+   |      +-- Uptime Kuma
+   |
+   +-- netwerk "backlog-net" (internal: geen internet)
+          +-- Game Backlog
 
 netwerk "backend" (internal: geen internet, niet van buiten bereikbaar)
    +-- PostgreSQL, gebruikt door AirTrail
+   +-- AirTrail (zit ook in "proxy")
    +-- backup (zit ook in "proxy", zodat hij naar Backblaze kan)
 </pre>
 </div>
@@ -223,7 +226,11 @@ netwerk "backend" (internal: geen internet, niet van buiten bereikbaar)
     backup-container kunnen erbij.
 </p>
 <p>
-    Vóór de diensten staat Authelia. Caddy vraagt bij elk verzoek aan Authelia
+    Game Backlog zit op het netwerk <code>backlog-net</code>, ook intern. Daar
+    zit alleen Caddy bij, zodat Backlog alleen via de proxy bereikbaar is.
+</p>
+<p>
+    Vóór de beveiligde diensten staat Authelia. Caddy vraagt bij elk verzoek naar een beveiligde dienst aan Authelia
     of je bent ingelogd. Zonder login kom je op het inlogscherm, en één login
     geldt voor alle diensten. AirTrail en 2FAuth loggen via Authelia in
     (OpenID Connect). Game Backlog heeft geen eigen login en is alleen
@@ -243,10 +250,10 @@ netwerk "backend" (internal: geen internet, niet van buiten bereikbaar)
     <li><strong>Bestanden:</strong> de uploads van AirTrail, de data van Uptime Kuma en 2FAuth, de AdGuard Home-configuratie, het <code>.env</code>-bestand en de geheimen en het gebruikersbestand van Authelia. Het <code>.env</code>-bestand is nodig om 2FAuth-gegevens te kunnen lezen; zonder de Authelia-bestanden werkt de login niet meer na een terugzetting.</li>
 </ul>
 <p>
-    Niet mee: logs, AdGuard-statistieken en de Docker-images. Code en configuratie staan in Git.
+    Niet mee: logs, AdGuard-statistieken en -filters, de certificaten van Caddy (die maakt Caddy zelf opnieuw aan) en de Docker-images. Code en configuratie staan in Git.
 </p>
 <p>
-    Ik start de backup nog met de hand. Oude versies ruimt het script zelf op: er blijven 7 dagelijkse, 4 wekelijkse en 6 maandelijkse over. Het terugzetten heb ik getest door een backup terug te zetten in een tijdelijke map en de AirTrail-database te vergelijken met de live database. Een volledige restore op de server zelf heb ik nog niet gedaan.
+    Ik start de backup nog met de hand. Oude versies ruimt het script zelf op: er blijven 7 dagelijkse, 4 wekelijkse en 6 maandelijkse over. Het terugzetten heb ik getest met een restore-test: die zet de laatste backup terug in een tijdelijke map, herstelt de AirTrail-dump in een aparte database en vergelijkt die met de live database. Die test deed ik vóór de laatste Authelia-wijzigingen. Een volledige restore op de server zelf heb ik nog niet gedaan.
 </p>
 
 <h2>Hoe ik ermee werk</h2>
@@ -264,9 +271,13 @@ netwerk "backend" (internal: geen internet, niet van buiten bereikbaar)
     Dit project is nog bezig. Dit staat nog op mijn lijst:
 </p>
 <ul class="todo">
-    <li>Inloggen via Authelia nog testen in de browser (AirTrail en 2FAuth)</li>
-    <li>Backups automatisch laten draaien, en een volledige restore op de server testen</li>
-    <li>Automatisch uitrollen bij een push naar Git</li>
+    <li>Inloggen via Authelia werkt op laptop en telefoon. De laatste aanpassingen bij AirTrail en 2FAuth moet ik nog op beide apparaten controleren.</li>
+    <li>Uptime Kuma en AdGuard Home vragen na Authelia nog een eigen login. Bij Kuma kan ik die uitzetten, zodat Authelia de enige login is.</li>
+    <li>Backups automatisch laten draaien, en de restore-test opnieuw doen na de Authelia-wijzigingen, ook een volledige restore op de server.</li>
+    <li>De GitHub-runner start nu alleen als ik hem zelf aanzet. Hij moet na een herstart vanzelf draaien, zodat de automatische deploy altijd werkt.</li>
+    <li>Secrets roteren die in eerdere commits publiek in de repository stonden.</li>
+    <li>Meer diensten in eigen netwerken zetten: nu delen de meeste diensten het netwerk <code>proxy</code>.</li>
+    <li>Naast 443 staan ook de poorten 8443 (Uptime Kuma) en 10000 (AdGuard Home) publiek open. Dat wijkt af van het voorbeeld in de opdracht.</li>
 </ul>
 
 <footer>

@@ -23,7 +23,8 @@ Alle links gaan via `https://homepc.tail4df462.ts.net`.
 - **Authelia** (`authelia/`) is de centrale login. Caddy stuurt elk verzoek naar een beveiligde dienst eerst langs Authelia (`forward_auth`, het `gate`-blok in `proxy/Caddyfile`). AirTrail en 2FAuth loggen daarna via OIDC in bij Authelia. Game Backlog vertrouwt alleen de `Remote-User`-header die Caddy meestuurt.
 - **Netwerken**:
   - `proxy`: Caddy en alle diensten die via de proxy bereikbaar zijn.
-  - `backend`: intern netwerk zonder internettoegang. Hier draaien de database van AirTrail (Postgres) en AirTrail zelf. De database is niet bereikbaar van buitenaf.
+  - `backend`: intern netwerk zonder internettoegang. Hier draaien de database van AirTrail (Postgres), AirTrail zelf en de backup-container (die zit ook in `proxy`, zodat hij naar Backblaze kan). De database is niet bereikbaar van buitenaf.
+  - `backlog-net`: intern netwerk zonder internettoegang, met alleen Caddy en Game Backlog. Zo is Caddy het enige toegangspunt tot Backlog.
 - **Infopagina** (`site/`) is een nginx-container die een read-only map serveert. Wijzigingen in `site/index.html` zijn meteen live.
 
 ## Mappenstructuur
@@ -143,7 +144,7 @@ Een push naar `main` start de workflow [deploy.yml](.github/workflows/deploy.yml
 
 1. `git pull --ff-only` van `main`.
 2. Controle van `docker-compose.yml` en de Caddyfile. Bij een fout blijven de draaiende containers ongewijzigd.
-3. `docker compose up -d --build --remove-orphans`. Als `proxy/Caddyfile` is veranderd, wordt Caddy opnieuw aangemaakt.
+3. `docker compose up -d --build --remove-orphans`, daarna wordt Caddy altijd opnieuw aangemaakt. Een gewijzigde `proxy/Caddyfile` wordt alleen actief in een nieuwe Caddy-container.
 4. Controle dat de infopagina via Caddy een 200 teruggeeft.
 
 De deploy raakt de runtime-data (databases, logs, AdGuard-data) niet aan: die staat niet in git.
@@ -153,7 +154,7 @@ De deploy raakt de runtime-data (databases, logs, AdGuard-data) niet aan: die st
 1. Op GitHub: Settings > Actions > Runners > New self-hosted runner, kies Windows x64. Installeer de runner in een map buiten het project, bijvoorbeeld `C:\actions-runner`, en voer het `config.cmd`-commando uit dat GitHub toont. Start daarna `run.cmd` in een terminal die open blijft.
 2. Op GitHub: Settings > Secrets and variables > Actions > Variables. Maak een variabele `DEPLOY_DIR` aan met het volledige pad naar deze projectmap.
 3. Docker Desktop moet draaien en de runner moet onder je eigen Windows-account draaien, want Docker-toegang is per gebruiker.
-4. Voordat een push naar `main` Authelia raakt (de eerste keer na deze wijziging): zet `authelia\users_database.yml` in de projectmap op homepc en draai `.\scripts\maak-authelia-secrets.ps1`. Zonder die bestanden start Authelia niet en krijgen de beveiligde diensten een 502.
+4. Zorg dat `authelia\users_database.yml` in de projectmap staat en dat de Authelia-geheimen er zijn (`.\scripts\maak-authelia-secrets.ps1`, zie [Opstarten](#opstarten-eerste-keer)). Zonder die bestanden start Authelia niet en krijgen de beveiligde diensten een 502. Zie ook [Login (SSO)](#login-sso).
 
 **Handmatig uitrollen**: Actions > Deploy > Run workflow.
 
@@ -256,10 +257,21 @@ docker compose --profile backup run --rm --no-deps backup restic snapshots
    | `src\authelia\secrets\` | `authelia\secrets\` |
    | `src\authelia\users_database.yml` | `authelia\users_database.yml` |
 
+## Handmatige stappen (niet in git)
+
+Deze dingen staan niet in de repository. Zonder deze stappen werkt de setup niet, of niet volledig:
+
+- **Funnel**: de drie `tailscale funnel`-commando's, zie [Opstarten](#opstarten-eerste-keer).
+- **Backblaze B2**: de bucket en application key, zie [Backups](#backups).
+- **Authelia**: `authelia\users_database.yml` en `authelia\secrets\`, zie [Login (SSO)](#login-sso).
+- **GitHub-runner**: `run.cmd` moet draaien om deploys uit te voeren. Laat hem bij het inloggen starten, bijvoorbeeld via de Taakplanner onder je eigen account, zodat hij na een herstart vanzelf werkt.
+
 ## Open punten
 
-- Backups automatisch laten draaien (nu handmatig).
-- Automatisch uitrollen: de runner op homepc registreren en de eerste deploy groen krijgen (zie hierboven).
-- Inloggen via SSO nog niet end-to-end getest in een browser (AirTrail en 2FAuth).
+- Backups automatisch laten draaien (nu handmatig). De restore-test is gedaan vóór de laatste Authelia-wijzigingen en moet opnieuw.
+- Inloggen via SSO: laptop en telefoon werken. De laatste aanpassingen bij AirTrail en 2FAuth moeten nog op beide apparaten worden gecontroleerd.
+- Uptime Kuma en AdGuard Home vragen na Authelia nog een eigen login. Bij Kuma kan dat uit (Disable Auth in de instellingen van Kuma). Die instelling staat in de Kuma-database en dus niet in git.
 - Registratie dichtzetten bij 2FAuth.
 - Secrets roteren die in eerdere commits publiek stonden.
+- Netwerken verder opdelen: de meeste diensten delen nu het netwerk `proxy`.
+- Naast 443 staan ook de poorten 8443 (Uptime Kuma) en 10000 (AdGuard Home) publiek open. Dat wijkt af van het voorbeeld in de opdracht.
